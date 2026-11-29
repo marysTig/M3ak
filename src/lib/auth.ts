@@ -15,7 +15,7 @@ import { supabase } from "./supabase";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type UserRole = "admin" | "merchant" | "customer" | "prospector";
+export type UserRole = "admin" | "merchant" | "customer" | "prospector" | "responsable";
 
 export interface Profile {
   id: string;
@@ -26,6 +26,7 @@ export interface Profile {
   wilaya?: string | null;
   commune?: string | null;
   status?: "active" | "suspended";
+  manager_id?: string | null;
   created_at: string;
   updated_at: string;
 }

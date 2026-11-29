@@ -14,6 +14,7 @@ export async function getProspects(filters?: {
   commune?: string;
   category?: string;
   prospectorId?: string;
+  managerId?: string;
   search?: string;
 }): Promise<Prospect[]> {
   try {
@@ -49,6 +50,13 @@ export async function getProspects(filters?: {
         q = q.is("assigned_to", null);
       } else {
         q = q.eq("assigned_to", filters.prospectorId);
+      }
+    }
+    if (filters?.managerId && filters.managerId !== "all") {
+      if (filters.managerId === "unassigned") {
+        q = q.is("manager_id", null);
+      } else {
+        q = q.eq("manager_id", filters.managerId);
       }
     }
 
@@ -363,6 +371,7 @@ export async function importAndAssignExcelProspects(params: {
   filename: string;
   imported_by?: string;
   assigned_to?: string | null;
+  manager_id?: string | null;
   rows: {
     business_name: string;
     wilaya: string;
@@ -378,7 +387,7 @@ export async function importAndAssignExcelProspects(params: {
   duplicateCount: number;
   rejectedCount: number;
 }> {
-  const { filename, imported_by, assigned_to, rows } = params;
+  const { filename, imported_by, assigned_to, manager_id, rows } = params;
   if (rows.length === 0) {
     return { import_id: null, insertedCount: 0, duplicateCount: 0, rejectedCount: 0 };
   }
@@ -437,6 +446,7 @@ export async function importAndAssignExcelProspects(params: {
       finale: r.finale || null,
       assigned_to: assigned_to || null,
       assigned_at: assigned_to ? now : null,
+      manager_id: manager_id || null,
       import_id: importId,
       created_at: now,
       updated_at: now,

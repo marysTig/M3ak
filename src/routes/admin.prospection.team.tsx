@@ -77,7 +77,8 @@ import {
   resetProspectorPassword,
   updateProspectorStatus,
 } from "@/lib/db/prospectors";
-import type { Prospector } from "@/lib/types/prospection";
+import { getResponsables, promoteProspectorToResponsable } from "@/lib/db/responsables";
+import type { Prospector, Responsable } from "@/lib/types/prospection";
 
 export const Route = createFileRoute("/admin/prospection/team")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -120,6 +121,13 @@ function ProspectorsTeamPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedWilaya, setSelectedWilaya] = useState<string>("all");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
+  const [selectedManager, setSelectedManager] = useState<string>("all");
+  const [responsablesList, setResponsablesList] = useState<Responsable[]>([]);
+  const [selectedManagerId, setSelectedManagerId] = useState<string>("none");
+
+  // Modale promotion en responsable
+  const [promoteModalUser, setPromoteModalUser] = useState<Prospector | null>(null);
+  const [isPromoting, setIsPromoting] = useState(false);
 
   // Formulaire d'ajout (SANS AUCUN EMAIL)
   const [fullName, setFullName] = useState("");
@@ -174,8 +182,12 @@ function ProspectorsTeamPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const data = await getProspectors();
+      const [data, resps] = await Promise.all([
+        getProspectors(),
+        getResponsables(),
+      ]);
       setProspectors(data);
+      setResponsablesList(resps);
     } catch (err) {
       console.error("Erreur chargement prospecteurs :", err);
     } finally {
@@ -248,6 +260,7 @@ function ProspectorsTeamPage() {
         commune: commune.trim() || undefined,
         password,
         notes: notes.trim() || undefined,
+        manager_id: selectedManagerId !== "none" ? selectedManagerId : undefined,
       });
 
       if (!res.success) {
@@ -312,9 +325,15 @@ function ProspectorsTeamPage() {
         p.wilaya?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchWilaya = selectedWilaya === "all" || p.wilaya === selectedWilaya;
       const matchStatus = selectedStatus === "all" || p.status === selectedStatus;
-      return matchSearch && matchWilaya && matchStatus;
+      const matchManager =
+        selectedManager === "all"
+          ? true
+          : selectedManager === "none"
+          ? !p.manager_id
+          : p.manager_id === selectedManager;
+      return matchSearch && matchWilaya && matchStatus && matchManager;
     });
-  }, [prospectors, searchTerm, selectedWilaya, selectedStatus]);
+  }, [prospectors, searchTerm, selectedWilaya, selectedStatus, selectedManager]);
 
   return (
     <div className="space-y-8">
@@ -428,6 +447,21 @@ function ProspectorsTeamPage() {
                   <SelectItem value="suspended">Suspendu</SelectItem>
                 </SelectContent>
               </Select>
+
+              <Select value={selectedManager} onValueChange={setSelectedManager}>
+                <SelectTrigger className="w-48 bg-surface">
+                  <SelectValue placeholder="Responsable d'équipe" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les responsables</SelectItem>
+                  <SelectItem value="none">Admin direct (Sans responsable)</SelectItem>
+                  {responsablesList.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      Équipe : {r.full_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -438,6 +472,7 @@ function ProspectorsTeamPage() {
                   <TableHead>Prospecteur</TableHead>
                   <TableHead>Nom d'utilisateur</TableHead>
                   <TableHead>Wilaya d'affectation</TableHead>
+                  <TableHead>Responsable recruteur</TableHead>
                   <TableHead>Téléphone</TableHead>
                   <TableHead>Statut</TableHead>
                   <TableHead className="text-center">Prospects</TableHead>
@@ -449,14 +484,14 @@ function ProspectorsTeamPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-36 text-center text-muted">
+                    <TableCell colSpan={10} className="h-36 text-center text-muted">
                       <RefreshCw className="size-5 animate-spin mx-auto mb-2" />
                       Chargement des prospecteurs...
                     </TableCell>
                   </TableRow>
                 ) : filteredProspectors.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-36 text-center text-muted">
+                    <TableCell colSpan={10} className="h-36 text-center text-muted">
                       Aucun prospecteur trouvé.
                     </TableCell>
                   </TableRow>
@@ -486,6 +521,17 @@ function ProspectorsTeamPage() {
                           <span>{p.wilaya || "Algérie"}</span>
                           {p.commune && <span className="text-muted">({p.commune})</span>}
                         </div>
+                      </TableCell>
+
+                      <TableCell>
+                        {p.manager ? (
+                          <div className="flex items-center gap-1.5 font-medium text-xs text-primary">
+                            <ShieldCheck className="size-3.5 text-primary shrink-0" />
+                            <span>{p.manager.full_name}</span>
+                          </div>
+                        ) : (
+                          <span className="text-muted text-[11px]">Admin direct</span>
+                        )}
                       </TableCell>
 
                       <TableCell className="font-mono">{p.phone || "—"}</TableCell>
@@ -525,6 +571,17 @@ function ProspectorsTeamPage() {
                               <Eye className="size-3.5" />
                               Listes
                             </Link>
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs text-purple-600 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-950/30 gap-1"
+                            onClick={() => setPromoteModalUser(p)}
+                            title="Promouvoir au rang de Responsable"
+                          >
+                            <ShieldCheck className="size-3.5 text-purple-600" />
+                            <span className="hidden xl:inline">Promouvoir</span>
                           </Button>
 
                           <Button
@@ -747,6 +804,26 @@ function ProspectorsTeamPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                   />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="manager">Responsable d'équipe / Recruteur (Optionnel)</Label>
+                  <Select value={selectedManagerId} onValueChange={setSelectedManagerId}>
+                    <SelectTrigger id="manager" className="bg-surface">
+                      <SelectValue placeholder="Sélectionner un responsable" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Aucun (Recrutement direct Admin)</SelectItem>
+                      {responsablesList.map((r) => (
+                        <SelectItem key={r.id} value={r.id}>
+                          {r.full_name} (@{r.username} - {r.wilaya || "Algérie"})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted">
+                    Associe ce prospecteur à l'équipe commerciale d'un Responsable.
+                  </p>
                 </div>
 
                 <div className="space-y-1.5">
@@ -1230,6 +1307,73 @@ function ProspectorsTeamPage() {
                 Valider le mot de passe
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODALE PROMOTION EN RESPONSABLE */}
+      <Dialog open={!!promoteModalUser} onOpenChange={(open) => !open && setPromoteModalUser(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="size-5 text-purple-600" />
+              Promouvoir au rang de Responsable
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Voulez-vous promouvoir <strong>{promoteModalUser?.full_name}</strong> (@{promoteModalUser?.username}) au rôle de <strong>Responsable</strong> ?
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3.5 text-xs text-purple-900 dark:text-purple-200 space-y-2">
+            <p className="font-semibold">Ce qui se passe lors de la promotion :</p>
+            <ul className="list-disc list-inside space-y-1 text-[11px] text-muted-foreground">
+              <li>Son compte existant est conservé avec son identifiant et mot de passe.</li>
+              <li>Son rôle devient « Responsable ».</li>
+              <li>Il conserve son historique et ses données.</li>
+              <li>Il pourra désormais créer et gérer sa propre équipe de prospecteurs.</li>
+              <li>Aucun compte doublon n'est créé.</li>
+            </ul>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPromoteModalUser(null)}
+              className="text-xs"
+            >
+              Annuler
+            </Button>
+            <Button
+              size="sm"
+              disabled={isPromoting}
+              onClick={async () => {
+                if (!promoteModalUser) return;
+                setIsPromoting(true);
+                try {
+                  const res = await promoteProspectorToResponsable(promoteModalUser.id);
+                  if (res.success) {
+                    toast.success(`${promoteModalUser.full_name} a été promu au rang de Responsable avec succès !`);
+                    setPromoteModalUser(null);
+                    loadData();
+                  } else {
+                    toast.error("Erreur : " + (res.error || "Échec"));
+                  }
+                } catch (err: any) {
+                  toast.error("Erreur : " + err.message);
+                } finally {
+                  setIsPromoting(false);
+                }
+              }}
+              className="text-xs bg-purple-600 hover:bg-purple-700 text-white gap-2"
+            >
+              {isPromoting ? (
+                <RefreshCw className="size-3.5 animate-spin" />
+              ) : (
+                <ShieldCheck className="size-3.5" />
+              )}
+              Confirmer la promotion
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

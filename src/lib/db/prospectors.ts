@@ -14,7 +14,7 @@ export async function getProspectors(): Promise<Prospector[]> {
   try {
     const { data: profiles, error } = await supabase
       .from("profiles")
-      .select("id, full_name, username, phone, wilaya, commune, status, created_at")
+      .select("id, full_name, username, phone, wilaya, commune, status, manager_id, created_at")
       .eq("role", "prospector")
       .order("created_at", { ascending: false });
 
@@ -24,6 +24,23 @@ export async function getProspectors(): Promise<Prospector[]> {
     }
 
     if (!profiles || profiles.length === 0) return [];
+
+    // Récupérer les noms des responsables associés
+    const managerIds = Array.from(new Set(profiles.map((p) => p.manager_id).filter(Boolean)));
+    let managersMap: Record<string, { id: string; full_name: string; username?: string }> = {};
+
+    if (managerIds.length > 0) {
+      const { data: managers } = await supabase
+        .from("profiles")
+        .select("id, full_name, username")
+        .in("id", managerIds);
+
+      if (managers) {
+        for (const m of managers) {
+          managersMap[m.id] = { id: m.id, full_name: m.full_name, username: m.username };
+        }
+      }
+    }
 
     const prospectorIds = profiles.map((p) => p.id);
 
@@ -88,6 +105,8 @@ export async function getProspectors(): Promise<Prospector[]> {
         wilaya: p.wilaya || null,
         commune: p.commune || null,
         status: (p.status as "active" | "suspended") || "active",
+        manager_id: p.manager_id || null,
+        manager: p.manager_id ? managersMap[p.manager_id] || null : null,
         created_at: p.created_at,
         assigned_count: stats.assigned,
         active_trials_count: stats.trials,
@@ -111,6 +130,7 @@ export async function createProspector(payload: {
   wilaya: string;
   commune?: string;
   notes?: string;
+  manager_id?: string | null;
 }): Promise<{ success: boolean; error?: string; prospector?: Prospector }> {
   try {
     const username = cleanUsername(payload.username);
@@ -142,6 +162,7 @@ export async function createProspector(payload: {
       p_wilaya: payload.wilaya,
       p_commune: payload.commune?.trim() || null,
       p_notes: payload.notes?.trim() || null,
+      p_manager_id: payload.manager_id || null,
     });
 
     // Si le token JWT est expiré, tenter un rafraîchissement automatique de la session et réessayer
@@ -158,6 +179,7 @@ export async function createProspector(payload: {
             p_wilaya: payload.wilaya,
             p_commune: payload.commune?.trim() || null,
             p_notes: payload.notes?.trim() || null,
+            p_manager_id: payload.manager_id || null,
           });
           rpcRes = retry.data;
           rpcError = retry.error;

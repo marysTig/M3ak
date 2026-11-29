@@ -14,8 +14,10 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BusinessRouteImport } from './routes/business'
 import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as ProspectorRouteImport } from './routes/prospector'
+import { Route as ResponsableRouteImport } from './routes/responsable'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminBusinessesRouteImport } from './routes/admin.businesses'
+import { Route as AdminResponsablesRouteImport } from './routes/admin.responsables'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as BusinessIndexRouteImport } from './routes/business.index'
 import { Route as BusinessAnalyticsRouteImport } from './routes/business.analytics'
@@ -34,6 +36,7 @@ import { Route as CustomerScanRouteImport } from './routes/customer.scan'
 import { Route as JoinSlugRouteImport } from './routes/join.$slug'
 import { Route as ProspectorIndexRouteImport } from './routes/prospector.index'
 import { Route as ProspectorLoginRouteImport } from './routes/prospector.login'
+import { Route as ResponsableIndexRouteImport } from './routes/responsable.index'
 import { Route as AdminProspectionIndexRouteImport } from './routes/admin.prospection.index'
 import { Route as AdminProspectionCommissionsRouteImport } from './routes/admin.prospection.commissions'
 import { Route as AdminProspectionPipelineRouteImport } from './routes/admin.prospection.pipeline'
@@ -67,6 +70,11 @@ const ProspectorRoute = ProspectorRouteImport.update({
   path: '/prospector',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResponsableRoute = ResponsableRouteImport.update({
+  id: '/responsable',
+  path: '/responsable',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -75,6 +83,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminBusinessesRoute = AdminBusinessesRouteImport.update({
   id: '/businesses',
   path: '/businesses',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminResponsablesRoute = AdminResponsablesRouteImport.update({
+  id: '/responsables',
+  path: '/responsables',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
@@ -167,6 +180,11 @@ const ProspectorLoginRoute = ProspectorLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => ProspectorRoute,
 } as any)
+const ResponsableIndexRoute = ResponsableIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ResponsableRoute,
+} as any)
 const AdminProspectionIndexRoute = AdminProspectionIndexRouteImport.update({
   id: '/prospection/',
   path: '/prospection/',
@@ -213,7 +231,9 @@ export interface FileRoutesByFullPath {
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
   '/prospector': typeof ProspectorRouteWithChildren
+  '/responsable': typeof ResponsableRouteWithChildren
   '/admin/businesses': typeof AdminBusinessesRoute
+  '/admin/responsables': typeof AdminResponsablesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/business/analytics': typeof BusinessAnalyticsRoute
   '/business/customers': typeof BusinessCustomersRoute
@@ -233,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/business/': typeof BusinessIndexRoute
   '/customer/': typeof CustomerIndexRoute
   '/prospector/': typeof ProspectorIndexRoute
+  '/responsable/': typeof ResponsableIndexRoute
   '/admin/prospection/commissions': typeof AdminProspectionCommissionsRoute
   '/admin/prospection/pipeline': typeof AdminProspectionPipelineRoute
   '/admin/prospection/prospects': typeof AdminProspectionProspectsRoute
@@ -244,6 +265,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin/businesses': typeof AdminBusinessesRoute
+  '/admin/responsables': typeof AdminResponsablesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/business/analytics': typeof BusinessAnalyticsRoute
   '/business/customers': typeof BusinessCustomersRoute
@@ -263,6 +285,7 @@ export interface FileRoutesByTo {
   '/business': typeof BusinessIndexRoute
   '/customer': typeof CustomerIndexRoute
   '/prospector': typeof ProspectorIndexRoute
+  '/responsable': typeof ResponsableIndexRoute
   '/admin/prospection/commissions': typeof AdminProspectionCommissionsRoute
   '/admin/prospection/pipeline': typeof AdminProspectionPipelineRoute
   '/admin/prospection/prospects': typeof AdminProspectionProspectsRoute
@@ -278,7 +301,9 @@ export interface FileRoutesById {
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
   '/prospector': typeof ProspectorRouteWithChildren
+  '/responsable': typeof ResponsableRouteWithChildren
   '/admin/businesses': typeof AdminBusinessesRoute
+  '/admin/responsables': typeof AdminResponsablesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/business/analytics': typeof BusinessAnalyticsRoute
   '/business/customers': typeof BusinessCustomersRoute
@@ -298,6 +323,7 @@ export interface FileRoutesById {
   '/business/': typeof BusinessIndexRoute
   '/customer/': typeof CustomerIndexRoute
   '/prospector/': typeof ProspectorIndexRoute
+  '/responsable/': typeof ResponsableIndexRoute
   '/admin/prospection/commissions': typeof AdminProspectionCommissionsRoute
   '/admin/prospection/pipeline': typeof AdminProspectionPipelineRoute
   '/admin/prospection/prospects': typeof AdminProspectionProspectsRoute
@@ -314,7 +340,9 @@ export interface FileRouteTypes {
     | '/business'
     | '/customer'
     | '/prospector'
+    | '/responsable'
     | '/admin/businesses'
+    | '/admin/responsables'
     | '/admin/settings'
     | '/business/analytics'
     | '/business/customers'
@@ -334,6 +362,7 @@ export interface FileRouteTypes {
     | '/business/'
     | '/customer/'
     | '/prospector/'
+    | '/responsable/'
     | '/admin/prospection/commissions'
     | '/admin/prospection/pipeline'
     | '/admin/prospection/prospects'
@@ -345,6 +374,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin/businesses'
+    | '/admin/responsables'
     | '/admin/settings'
     | '/business/analytics'
     | '/business/customers'
@@ -364,6 +394,7 @@ export interface FileRouteTypes {
     | '/business'
     | '/customer'
     | '/prospector'
+    | '/responsable'
     | '/admin/prospection/commissions'
     | '/admin/prospection/pipeline'
     | '/admin/prospection/prospects'
@@ -378,7 +409,9 @@ export interface FileRouteTypes {
     | '/business'
     | '/customer'
     | '/prospector'
+    | '/responsable'
     | '/admin/businesses'
+    | '/admin/responsables'
     | '/admin/settings'
     | '/business/analytics'
     | '/business/customers'
@@ -398,6 +431,7 @@ export interface FileRouteTypes {
     | '/business/'
     | '/customer/'
     | '/prospector/'
+    | '/responsable/'
     | '/admin/prospection/commissions'
     | '/admin/prospection/pipeline'
     | '/admin/prospection/prospects'
@@ -413,6 +447,7 @@ export interface RootRouteChildren {
   BusinessRoute: typeof BusinessRouteWithChildren
   CustomerRoute: typeof CustomerRouteWithChildren
   ProspectorRoute: typeof ProspectorRouteWithChildren
+  ResponsableRoute: typeof ResponsableRouteWithChildren
   CardTokenRoute: typeof CardTokenRoute
   JoinSlugRoute: typeof JoinSlugRoute
 }
@@ -454,6 +489,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProspectorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/responsable': {
+      id: '/responsable'
+      path: '/responsable'
+      fullPath: '/responsable'
+      preLoaderRoute: typeof ResponsableRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -466,6 +508,13 @@ declare module '@tanstack/react-router' {
       path: '/businesses'
       fullPath: '/admin/businesses'
       preLoaderRoute: typeof AdminBusinessesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/responsables': {
+      id: '/admin/responsables'
+      path: '/responsables'
+      fullPath: '/admin/responsables'
+      preLoaderRoute: typeof AdminResponsablesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/settings': {
@@ -594,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProspectorLoginRouteImport
       parentRoute: typeof ProspectorRoute
     }
+    '/responsable/': {
+      id: '/responsable/'
+      path: '/'
+      fullPath: '/responsable/'
+      preLoaderRoute: typeof ResponsableIndexRouteImport
+      parentRoute: typeof ResponsableRoute
+    }
     '/admin/prospection/': {
       id: '/admin/prospection/'
       path: '/prospection'
@@ -648,6 +704,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminBusinessesRoute: typeof AdminBusinessesRoute
+  AdminResponsablesRoute: typeof AdminResponsablesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminProspectionCommissionsRoute: typeof AdminProspectionCommissionsRoute
@@ -661,6 +718,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBusinessesRoute: AdminBusinessesRoute,
+  AdminResponsablesRoute: AdminResponsablesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminProspectionCommissionsRoute: AdminProspectionCommissionsRoute,
@@ -734,12 +792,25 @@ const ProspectorRouteWithChildren = ProspectorRoute._addFileChildren(
   ProspectorRouteChildren,
 )
 
+interface ResponsableRouteChildren {
+  ResponsableIndexRoute: typeof ResponsableIndexRoute
+}
+
+const ResponsableRouteChildren: ResponsableRouteChildren = {
+  ResponsableIndexRoute: ResponsableIndexRoute,
+}
+
+const ResponsableRouteWithChildren = ResponsableRoute._addFileChildren(
+  ResponsableRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   BusinessRoute: BusinessRouteWithChildren,
   CustomerRoute: CustomerRouteWithChildren,
   ProspectorRoute: ProspectorRouteWithChildren,
+  ResponsableRoute: ResponsableRouteWithChildren,
   CardTokenRoute: CardTokenRoute,
   JoinSlugRoute: JoinSlugRoute,
 }

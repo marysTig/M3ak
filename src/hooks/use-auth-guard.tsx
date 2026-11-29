@@ -18,18 +18,19 @@ import { supabase } from "@/lib/supabase";
 export interface AuthProfile {
   id: string;
   full_name: string;
-  role: "admin" | "merchant" | "customer" | "prospector";
+  role: "admin" | "merchant" | "customer" | "prospector" | "responsable";
   initials: string;
   username: string;
 }
 
-type RequiredRole = "admin" | "merchant" | "customer" | "prospector" | "any";
+type RequiredRole = "admin" | "merchant" | "customer" | "prospector" | "responsable" | "any";
 
 const ROLE_HOME: Record<string, string> = {
   admin: "/admin",
   merchant: "/business",
   customer: "/customer",
   prospector: "/prospector",
+  responsable: "/responsable",
 };
 
 export function useAuthGuard(requiredRole: RequiredRole = "any") {

@@ -89,8 +89,8 @@ function ProspectorLoginPage() {
         return;
       }
 
-      if (profile && profile.role !== "prospector" && profile.role !== "admin") {
-        setErrorMsg("Accès réservé exclusivement aux prospecteurs de terrain.");
+      if (profile && profile.role !== "prospector" && profile.role !== "admin" && profile.role !== "responsable") {
+        setErrorMsg("Accès réservé exclusivement aux équipes commerciales.");
         return;
       }
 
@@ -98,7 +98,13 @@ function ProspectorLoginPage() {
         description: `Bienvenue dans votre espace commercial M3ak.`,
       });
 
-      navigate({ to: "/prospector" });
+      if (profile?.role === "responsable") {
+        navigate({ to: "/responsable" });
+      } else if (profile?.role === "admin") {
+        navigate({ to: "/admin" });
+      } else {
+        navigate({ to: "/prospector" });
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || "Une erreur inattendue est survenue.");
     } finally {

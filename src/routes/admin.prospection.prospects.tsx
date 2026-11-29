@@ -55,6 +55,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ALGERIA_WILAYAS } from "@/lib/constants/algeria-wilayas";
 import { getProspectors } from "@/lib/db/prospectors";
+import { getResponsables, assignProspectsToResponsable } from "@/lib/db/responsables";
 import {
   assignProspects,
   createProspect,
@@ -67,7 +68,7 @@ import {
 } from "@/lib/db/prospects";
 import type { ExcelParseResult, ParsedProspectRow } from "@/lib/excel-parser";
 import { parseProspectsExcelFile } from "@/lib/excel-parser";
-import type { Prospect, ProspectFinale, Prospector, ProspectStatus } from "@/lib/types/prospection";
+import type { Prospect, ProspectFinale, Prospector, Responsable, ProspectStatus } from "@/lib/types/prospection";
 
 export const Route = createFileRoute("/admin/prospection/prospects")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -117,6 +118,7 @@ function ProspectsManagementPage() {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [targetProspectorId, setTargetProspectorId] = useState("");
   const [assigning, setAssigning] = useState(false);
+  const [responsablesList, setResponsablesList] = useState<Responsable[]>([]);
 
   // ─── WORKFLOW IMPORT & ATTRIBUTION EXCEL ───
   const [excelFile, setExcelFile] = useState<File | null>(null);
@@ -156,7 +158,7 @@ function ProspectsManagementPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [pList, prList, totalCountRes, unassignedCountRes] = await Promise.all([
+      const [pList, prList, respsList, totalCountRes, unassignedCountRes] = await Promise.all([
         getProspects({
           status: searchParams.status,
           finale: searchParams.finale,
@@ -164,11 +166,13 @@ function ProspectsManagementPage() {
           prospectorId: searchParams.prospectorId,
         }),
         getProspectors(),
+        getResponsables(),
         supabase.from("prospects").select("*", { count: "exact", head: true }),
         supabase.from("prospects").select("*", { count: "exact", head: true }).is("assigned_to", null),
       ]);
       setProspects(pList);
       setProspectors(prList);
+      setResponsablesList(respsList);
       if (totalCountRes.count !== null && totalCountRes.count !== undefined) {
         setTotalCount(totalCountRes.count);
       }
@@ -270,26 +274,27 @@ function ProspectsManagementPage() {
     if (!targetProspectorId || selectedIds.length === 0) return;
     setAssigning(true);
     try {
-      const ok = await assignProspects(
-        selectedIds,
-        targetProspectorId === "unassigned" ? null : targetProspectorId
-      );
-      if (ok) {
-        const assignedProspector = prospectors.find((pr) => pr.id === targetProspectorId);
-        setProspects((prev) =>
-          prev.map((p) =>
-            selectedIds.includes(p.id)
-              ? {
-                  ...p,
-                  assigned_to: targetProspectorId === "unassigned" ? null : targetProspectorId,
-                  prospector: assignedProspector,
-                }
-              : p
-          )
+      const isManagerAssign = targetProspectorId.startsWith("manager:");
+      const cleanId = targetProspectorId.replace(/^(manager|prospector):/, "");
+
+      if (isManagerAssign) {
+        await assignProspectsToResponsable(selectedIds, cleanId);
+        toast.success(`${selectedIds.length} commerce(s) confié(s) au responsable.`);
+      } else {
+        const targetClean = targetProspectorId === "unassigned" ? null : cleanId;
+        await assignProspects(selectedIds, targetClean);
+        toast.success(
+          targetClean
+            ? `${selectedIds.length} commerce(s) attribué(s) au prospecteur.`
+            : `${selectedIds.length} commerce(s) désassigné(s).`
         );
-        setSelectedIds([]);
-        setIsAssignModalOpen(false);
       }
+
+      loadData();
+      setSelectedIds([]);
+      setIsAssignModalOpen(false);
+    } catch (err: any) {
+      toast.error("Erreur lors de l'attribution : " + err.message);
     } finally {
       setAssigning(false);
     }
@@ -335,9 +340,13 @@ function ProspectsManagementPage() {
     if (!parseResult || parseResult.validRows.length === 0) return;
     setCommittingImport(true);
     try {
+      const isManager = targetImportProspectorId.startsWith("manager:");
+      const cleanId = targetImportProspectorId.replace(/^(manager|prospector):/, "");
+
       const res = await importAndAssignExcelProspects({
         filename: parseResult.filename,
-        assigned_to: targetImportProspectorId ? targetImportProspectorId : null,
+        assigned_to: !isManager && targetImportProspectorId && targetImportProspectorId !== "none" ? cleanId : null,
+        manager_id: isManager ? cleanId : null,
         rows: parseResult.validRows.map((r) => ({
           business_name: r.business_name,
           wilaya: r.wilaya,
@@ -863,18 +872,35 @@ function ProspectsManagementPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>Prospecteur commercial responsable :</Label>
+                  <Label>Affecter ce fichier à :</Label>
                   <Select
                     value={targetImportProspectorId}
                     onValueChange={setTargetImportProspectorId}
                   >
                     <SelectTrigger className="bg-surface">
-                      <SelectValue placeholder="Choisir un prospecteur..." />
+                      <SelectValue placeholder="Choisir un responsable ou un prospecteur..." />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="max-h-72">
                       <SelectItem value="none">Ne pas attribuer maintenant (Laisser disponible)</SelectItem>
+                      
+                      {responsablesList.length > 0 && (
+                        <>
+                          <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground uppercase tracking-wider bg-surface-muted/50 mt-1">
+                            ── Responsables d'équipe (Pour répartition) ──
+                          </div>
+                          {responsablesList.map((r) => (
+                            <SelectItem key={r.id} value={`manager:${r.id}`} className="font-semibold text-primary">
+                              ⭐ Responsable : {r.full_name} (@{r.username})
+                            </SelectItem>
+                          ))}
+                        </>
+                      )}
+
+                      <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground uppercase tracking-wider bg-surface-muted/50 mt-1">
+                        ── Prospecteurs de terrain (Attribution directe) ──
+                      </div>
                       {prospectors.map((pr) => (
-                        <SelectItem key={pr.id} value={pr.id}>
+                        <SelectItem key={pr.id} value={`prospector:${pr.id}`}>
                           {pr.full_name} (@{pr.username}) — Wilaya : {pr.wilaya || "Algérie"}
                         </SelectItem>
                       ))}
@@ -1117,15 +1143,34 @@ function ProspectsManagementPage() {
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label>Prospecteur responsable :</Label>
+              <Label>Attribuer à :</Label>
               <Select value={targetProspectorId} onValueChange={setTargetProspectorId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choisir un prospecteur..." />
+                  <SelectValue placeholder="Choisir un responsable ou prospecteur..." />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unassigned">Désassigner (aucun commercial)</SelectItem>
+                <SelectContent className="max-h-72">
+                  <SelectItem value="unassigned" className="text-amber-600 font-semibold">
+                    Désassigner (Remettre en non attribué)
+                  </SelectItem>
+                  
+                  {responsablesList.length > 0 && (
+                    <>
+                      <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground uppercase tracking-wider bg-surface-muted/50 mt-1">
+                        ── Responsables d'équipe (Pour répartition) ──
+                      </div>
+                      {responsablesList.map((r) => (
+                        <SelectItem key={r.id} value={`manager:${r.id}`} className="font-semibold text-primary">
+                          ⭐ Responsable : {r.full_name} (@{r.username} — {r.team_count || 0} prospecteurs)
+                        </SelectItem>
+                      ))}
+                    </>
+                  )}
+
+                  <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground uppercase tracking-wider bg-surface-muted/50 mt-1">
+                    ── Prospecteurs de terrain (Attribution directe) ──
+                  </div>
                   {prospectors.map((pr) => (
-                    <SelectItem key={pr.id} value={pr.id}>
+                    <SelectItem key={pr.id} value={`prospector:${pr.id}`}>
                       {pr.full_name} (@{pr.username}) — {pr.wilaya || "Algérie"}
                     </SelectItem>
                   ))}

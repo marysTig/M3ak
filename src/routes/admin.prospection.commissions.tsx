@@ -303,6 +303,7 @@ function CommissionsManagementPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Prospecteur</TableHead>
+                    <TableHead>Responsable</TableHead>
                     <TableHead>Wilaya</TableHead>
                     <TableHead className="text-center">Commerces convertis</TableHead>
                     <TableHead className="text-right">En attente de paiement</TableHead>
@@ -313,7 +314,7 @@ function CommissionsManagementPage() {
                 <TableBody>
                   {prospectors.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center text-muted">
+                      <TableCell colSpan={7} className="h-32 text-center text-muted">
                         Aucun prospecteur enregistré.
                       </TableCell>
                     </TableRow>
@@ -336,6 +337,14 @@ function CommissionsManagementPage() {
                           <TableCell>
                             <div className="font-semibold text-foreground">{p.full_name}</div>
                             <div className="text-xs text-muted font-mono">{p.phone}</div>
+                          </TableCell>
+
+                          <TableCell>
+                            {p.manager ? (
+                              <span className="font-semibold text-xs text-primary">@{p.manager.username}</span>
+                            ) : (
+                              <span className="text-muted text-xs">Direct Admin</span>
+                            )}
                           </TableCell>
 
                           <TableCell>{p.wilaya || "Algérie"}</TableCell>

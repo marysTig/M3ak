@@ -9,6 +9,7 @@ import {
   Store,
   Target,
   TrendingUp,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -43,6 +44,37 @@ const sections: NavSection[] = [
             id: "prospection-overview",
             label: "Vue d'ensemble",
             to: "/admin/prospection",
+          },
+        ],
+      },
+      {
+        id: "responsables",
+        label: "Responsables",
+        icon: UserCheck,
+        children: [
+          {
+            id: "responsables-all",
+            label: "Tous les responsables",
+            to: "/admin/responsables",
+            search: { tab: "all" },
+          },
+          {
+            id: "responsables-add",
+            label: "Ajouter un responsable",
+            to: "/admin/responsables",
+            search: { tab: "new" },
+          },
+          {
+            id: "responsables-teams",
+            label: "Équipes commerciales",
+            to: "/admin/responsables",
+            search: { tab: "teams" },
+          },
+          {
+            id: "responsables-tracking",
+            label: "Suivi des équipes",
+            to: "/admin/responsables",
+            search: { tab: "tracking" },
           },
         ],
       },

@@ -61,6 +61,12 @@ export interface Prospect {
   address?: string | null;
   assigned_to: string | null;
   assigned_at?: string | null;
+  manager_id?: string | null;
+  manager?: {
+    id: string;
+    full_name: string;
+    username?: string;
+  } | null;
   import_id?: string | null;
   trial_started_at?: string | null;
   trial_expires_at?: string | null;
@@ -86,8 +92,33 @@ export interface Prospector {
   commune: string | null;
   status: "active" | "suspended";
   notes?: string | null;
+  role?: "prospector" | "responsable";
+  manager_id?: string | null;
+  manager?: {
+    id: string;
+    full_name: string;
+    username?: string;
+  } | null;
   created_at: string;
   assigned_count?: number;
+  active_trials_count?: number;
+  conversions_count?: number;
+  total_commission_da?: number;
+}
+
+export interface Responsable {
+  id: string;
+  full_name: string;
+  username: string;
+  email?: string;
+  phone: string | null;
+  wilaya: string | null;
+  commune: string | null;
+  status: "active" | "suspended";
+  notes?: string | null;
+  created_at: string;
+  team_count?: number;
+  assigned_prospects_count?: number;
   active_trials_count?: number;
   conversions_count?: number;
   total_commission_da?: number;
