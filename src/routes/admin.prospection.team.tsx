@@ -182,11 +182,13 @@ function ProspectorsTeamPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [data, resps] = await Promise.all([
-        getProspectors(),
-        getResponsables(),
-      ]);
+      const data = await getProspectors().catch((err) => {
+        console.error("Erreur getProspectors :", err);
+        return [];
+      });
       setProspectors(data);
+
+      const resps = await getResponsables().catch(() => []);
       setResponsablesList(resps);
     } catch (err) {
       console.error("Erreur chargement prospecteurs :", err);

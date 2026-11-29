@@ -702,8 +702,8 @@ function ResponsablesManagementPage() {
                           </SelectTrigger>
                           <SelectContent className="max-h-60">
                             {ALGERIA_WILAYAS.map((w) => (
-                              <SelectItem key={w} value={w} className="text-xs">
-                                {w}
+                              <SelectItem key={w.code} value={w.label} className="text-xs">
+                                {w.label}
                               </SelectItem>
                             ))}
                           </SelectContent>

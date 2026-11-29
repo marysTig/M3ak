@@ -55,50 +55,54 @@ export async function getResponsables(): Promise<Responsable[]> {
     // Calculer les métriques par responsable
     const results = await Promise.all(
       profiles.map(async (p) => {
-        // Prospecteurs de l'équipe
-        const { count: teamCount, data: teamMembers } = await supabase
-          .from("profiles")
-          .select("id", { count: "exact" })
-          .eq("manager_id", p.id)
-          .eq("role", "prospector");
-
-        const teamIds = (teamMembers || []).map((t) => t.id);
-
-        // Prospects attribués au responsable OU à son équipe
+        let teamCount = 0;
+        let teamIds: string[] = [];
         let assignedCount = 0;
         let trialsCount = 0;
         let convCount = 0;
 
-        if (teamIds.length > 0) {
-          const [totalRes, trialsRes, convRes] = await Promise.all([
-            supabase
-              .from("prospects")
-              .select("*", { count: "exact", head: true })
-              .or(`manager_id.eq.${p.id},assigned_to.in.(${teamIds.join(",")})`),
-            supabase
-              .from("prospects")
-              .select("*", { count: "exact", head: true })
-              .or(`manager_id.eq.${p.id},assigned_to.in.(${teamIds.join(",")})`)
-              .eq("status", "trial"),
-            supabase
-              .from("prospects")
-              .select("*", { count: "exact", head: true })
-              .or(`manager_id.eq.${p.id},assigned_to.in.(${teamIds.join(",")})`)
-              .or("finale.eq.paid,status.eq.converted"),
-          ]);
-          assignedCount = totalRes.count || 0;
-          trialsCount = trialsRes.count || 0;
-          convCount = convRes.count || 0;
-        } else {
-          const [totalRes, trialsRes, convRes] = await Promise.all([
-            supabase.from("prospects").select("*", { count: "exact", head: true }).eq("manager_id", p.id),
-            supabase.from("prospects").select("*", { count: "exact", head: true }).eq("manager_id", p.id).eq("status", "trial"),
-            supabase.from("prospects").select("*", { count: "exact", head: true }).eq("manager_id", p.id).or("finale.eq.paid,status.eq.converted"),
-          ]);
-          assignedCount = totalRes.count || 0;
-          trialsCount = trialsRes.count || 0;
-          convCount = convRes.count || 0;
-        }
+        try {
+          const { count, data } = await supabase
+            .from("profiles")
+            .select("id", { count: "exact" })
+            .eq("manager_id", p.id)
+            .eq("role", "prospector");
+          teamCount = count || 0;
+          teamIds = (data || []).map((t) => t.id);
+        } catch (_) {}
+
+        try {
+          if (teamIds.length > 0) {
+            const [totalRes, trialsRes, convRes] = await Promise.all([
+              supabase
+                .from("prospects")
+                .select("*", { count: "exact", head: true })
+                .or(`manager_id.eq.${p.id},assigned_to.in.(${teamIds.join(",")})`),
+              supabase
+                .from("prospects")
+                .select("*", { count: "exact", head: true })
+                .or(`manager_id.eq.${p.id},assigned_to.in.(${teamIds.join(",")})`)
+                .eq("status", "trial"),
+              supabase
+                .from("prospects")
+                .select("*", { count: "exact", head: true })
+                .or(`manager_id.eq.${p.id},assigned_to.in.(${teamIds.join(",")})`)
+                .or("finale.eq.paid,status.eq.converted"),
+            ]);
+            assignedCount = totalRes.count || 0;
+            trialsCount = trialsRes.count || 0;
+            convCount = convRes.count || 0;
+          } else {
+            const [totalRes, trialsRes, convRes] = await Promise.all([
+              supabase.from("prospects").select("*", { count: "exact", head: true }).eq("manager_id", p.id),
+              supabase.from("prospects").select("*", { count: "exact", head: true }).eq("manager_id", p.id).eq("status", "trial"),
+              supabase.from("prospects").select("*", { count: "exact", head: true }).eq("manager_id", p.id).or("finale.eq.paid,status.eq.converted"),
+            ]);
+            assignedCount = totalRes.count || 0;
+            trialsCount = trialsRes.count || 0;
+            convCount = convRes.count || 0;
+          }
+        } catch (_) {}
 
         return {
           id: p.id,

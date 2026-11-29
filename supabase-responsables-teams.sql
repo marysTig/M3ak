@@ -548,16 +548,17 @@ GRANT EXECUTE ON FUNCTION public.get_responsables_stats TO service_role;
 
 ALTER TABLE public.prospects ENABLE ROW LEVEL SECURITY;
 
--- Politique Admin : accès total
+-- Politique Admin : accès total (utilise public.is_admin() security definer sans recursion)
 DROP POLICY IF EXISTS "prospects_admin_full_access" ON public.prospects;
+DROP POLICY IF EXISTS "prospects_admin_all" ON public.prospects;
 CREATE POLICY "prospects_admin_full_access" ON public.prospects
   FOR ALL
   TO authenticated
   USING (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+    public.is_admin()
   )
   WITH CHECK (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+    public.is_admin()
   );
 
 -- Politique Responsable : accès aux prospects qui lui sont confiés ou à son équipe
@@ -568,12 +569,12 @@ CREATE POLICY "prospects_responsable_access" ON public.prospects
   USING (
     manager_id = auth.uid()
     OR assigned_to IN (SELECT id FROM public.profiles WHERE manager_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.is_admin()
   )
   WITH CHECK (
     manager_id = auth.uid()
     OR assigned_to IN (SELECT id FROM public.profiles WHERE manager_id = auth.uid())
-    OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.is_admin()
   );
 
 -- Politique Prospecteur : lecture et modification de ses propres prospects uniquement
@@ -584,7 +585,7 @@ CREATE POLICY "prospects_prospector_own" ON public.prospects
   USING (
     assigned_to = auth.uid()
     OR manager_id = auth.uid()
-    OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.is_admin()
   );
 
 DROP POLICY IF EXISTS "prospects_prospector_update_own" ON public.prospects;
@@ -594,11 +595,11 @@ CREATE POLICY "prospects_prospector_update_own" ON public.prospects
   USING (
     assigned_to = auth.uid()
     OR manager_id = auth.uid()
-    OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.is_admin()
   )
   WITH CHECK (
     assigned_to = auth.uid()
     OR manager_id = auth.uid()
-    OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')
+    OR public.is_admin()
   );
 

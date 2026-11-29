@@ -164,19 +164,37 @@ function ProspectsManagementPage() {
           finale: searchParams.finale,
           wilaya: searchParams.wilaya,
           prospectorId: searchParams.prospectorId,
+        }).catch((err) => {
+          console.error("Erreur getProspects :", err);
+          return [];
         }),
-        getProspectors(),
-        getResponsables(),
-        supabase.from("prospects").select("*", { count: "exact", head: true }),
-        supabase.from("prospects").select("*", { count: "exact", head: true }).is("assigned_to", null),
+        getProspectors().catch((err) => {
+          console.error("Erreur getProspectors :", err);
+          return [];
+        }),
+        getResponsables().catch((err) => {
+          console.warn("Erreur getResponsables (non bloquant) :", err);
+          return [];
+        }),
+        supabase
+          .from("prospects")
+          .select("*", { count: "exact", head: true })
+          .then((r) => r)
+          .catch(() => ({ count: 0 })),
+        supabase
+          .from("prospects")
+          .select("*", { count: "exact", head: true })
+          .is("assigned_to", null)
+          .then((r) => r)
+          .catch(() => ({ count: 0 })),
       ]);
-      setProspects(pList);
-      setProspectors(prList);
-      setResponsablesList(respsList);
-      if (totalCountRes.count !== null && totalCountRes.count !== undefined) {
+      setProspects(pList || []);
+      setProspectors(prList || []);
+      setResponsablesList(respsList || []);
+      if (totalCountRes?.count !== null && totalCountRes?.count !== undefined) {
         setTotalCount(totalCountRes.count);
       }
-      if (unassignedCountRes.count !== null && unassignedCountRes.count !== undefined) {
+      if (unassignedCountRes?.count !== null && unassignedCountRes?.count !== undefined) {
         setUnassignedCount(unassignedCountRes.count);
       }
     } catch (err) {

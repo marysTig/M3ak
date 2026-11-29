@@ -12,11 +12,23 @@ function cleanUsername(raw: string): string {
 
 export async function getProspectors(): Promise<Prospector[]> {
   try {
-    const { data: profiles, error } = await supabase
+    let { data: profiles, error } = await supabase
       .from("profiles")
       .select("id, full_name, username, phone, wilaya, commune, status, manager_id, created_at")
       .eq("role", "prospector")
       .order("created_at", { ascending: false });
+
+    // Fallback de sécurité si la colonne manager_id n'est pas encore créée en base
+    if (error) {
+      console.warn("[getProspectors] Repli sur requête standard sans manager_id :", error.message);
+      const fallback = await supabase
+        .from("profiles")
+        .select("id, full_name, username, phone, wilaya, commune, status, created_at")
+        .eq("role", "prospector")
+        .order("created_at", { ascending: false });
+      profiles = fallback.data as any;
+      error = fallback.error;
+    }
 
     if (error) {
       console.warn("Erreur lecture prospecteurs :", error.message);
@@ -186,6 +198,23 @@ export async function createProspector(payload: {
         }
       } catch (refreshErr) {
         console.error("[admin_create_prospector] Échec du rafraîchissement de la session:", refreshErr);
+      }
+    }
+
+    // Repli si l'ancienne version SQL (7 paramètres sans p_manager_id) est encore en place
+    if (rpcError && (rpcError.message?.toLowerCase().includes("function") || rpcError.code === "42883")) {
+      const fallback7 = await supabase.rpc("admin_create_prospector", {
+        p_username: username,
+        p_password: payload.password,
+        p_full_name: payload.full_name.trim(),
+        p_phone: payload.phone.trim(),
+        p_wilaya: payload.wilaya,
+        p_commune: payload.commune?.trim() || null,
+        p_notes: payload.notes?.trim() || null,
+      });
+      if (!fallback7.error) {
+        rpcRes = fallback7.data;
+        rpcError = null;
       }
     }
 
