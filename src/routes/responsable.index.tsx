@@ -126,6 +126,9 @@ function ResponsableDashboardPage() {
   const [targetProspectorForAssign, setTargetProspectorForAssign] = useState<string>("");
   const [isAssigning, setIsAssigning] = useState(false);
 
+  // Sélection par quantité
+  const [quantityInput, setQuantityInput] = useState<string>("");
+
   // Formulaire nouveau prospecteur
   const [newName, setNewName] = useState("");
   const [newUsername, setNewUsername] = useState("");
@@ -229,6 +232,32 @@ function ResponsableDashboardPage() {
     setSelectedProspectIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  };
+
+  // Sélection automatique par quantité (depuis les non-répartis en priorité, puis tous)
+  const handleSelectByQuantity = () => {
+    const qty = parseInt(quantityInput, 10);
+    if (isNaN(qty) || qty <= 0) {
+      toast.error("Veuillez saisir un nombre valide supérieur à 0.");
+      return;
+    }
+
+    // Prioriser les prospects non répartis (sans assigned_to)
+    const unassigned = filteredProspects.filter((p) => !p.assigned_to);
+    const assigned   = filteredProspects.filter((p) => !!p.assigned_to);
+    const pool       = [...unassigned, ...assigned]; // non-répartis d'abord
+
+    if (qty > pool.length) {
+      toast.error(
+        `Seulement ${pool.length} commerçant(s) disponible(s) dans la vue actuelle. Ajustez le filtre ou saisissez un nombre inférieur.`
+      );
+      return;
+    }
+
+    const selected = pool.slice(0, qty).map((p) => p.id);
+    setSelectedProspectIds(selected);
+    toast.success(`${selected.length} commerçant(s) sélectionné(s) automatiquement.`);
+    setQuantityInput("");
   };
 
   // Répartition / Attribution des prospects sélectionnés
@@ -515,6 +544,57 @@ function ResponsableDashboardPage() {
                   <SelectItem value="converted">Converti</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          {/* ── Sélection par quantité ─────────────────────────────────────── */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-xl border border-border/80 bg-surface/60 px-4 py-3">
+            {/* Compteur disponibles */}
+            <div className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
+              <Briefcase className="size-3.5 text-primary" />
+              <span>
+                <strong className="text-foreground">{filteredProspects.length}</strong> commerçant(s) disponibles dans la vue
+                {filteredProspects.filter((p) => !p.assigned_to).length > 0 && (
+                  <span className="ml-1 text-amber-600 dark:text-amber-400">
+                    (dont <strong>{filteredProspects.filter((p) => !p.assigned_to).length}</strong> non répartis)
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 ml-auto">
+              <span className="text-xs text-muted-foreground shrink-0">Sélectionner</span>
+              <Input
+                type="number"
+                min={1}
+                max={filteredProspects.length}
+                placeholder={`max ${filteredProspects.length}`}
+                value={quantityInput}
+                onChange={(e) => setQuantityInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSelectByQuantity()}
+                className="h-8 w-24 text-xs text-center font-mono"
+              />
+              <span className="text-xs text-muted-foreground shrink-0">commerçants</span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleSelectByQuantity}
+                disabled={!quantityInput || filteredProspects.length === 0}
+                className="h-8 text-xs gap-1.5 shrink-0"
+              >
+                <CheckCircle2 className="size-3.5" />
+                Sélectionner
+              </Button>
+              {selectedProspectIds.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedProspectIds([])}
+                  className="h-8 text-xs text-muted-foreground shrink-0"
+                >
+                  Tout désélectionner
+                </Button>
+              )}
             </div>
           </div>
 
