@@ -544,7 +544,65 @@ $fn_body$;
 GRANT EXECUTE ON FUNCTION public.get_responsables_stats TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_responsables_stats TO service_role;
 
--- ─── 8. Sécurité RLS sur la table prospects ───────────────────────────────────
+-- ─── 8. RPC admin_delete_responsable ──────────────────────────────────────────
+-- Supprime un Responsable proprement : libère son équipe et ses listes
+
+DROP FUNCTION IF EXISTS public.admin_delete_responsable(uuid);
+
+CREATE OR REPLACE FUNCTION public.admin_delete_responsable(p_user_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, extensions
+AS $fn_body$
+DECLARE
+  v_caller_role text;
+BEGIN
+  SELECT role INTO v_caller_role FROM public.profiles WHERE id = auth.uid();
+  IF v_caller_role IS DISTINCT FROM 'admin' THEN
+    RAISE EXCEPTION 'Action reservee aux administrateurs.';
+  END IF;
+
+  -- 1. Détacher les prospecteurs de son équipe (ils restent actifs sous l'admin direct)
+  UPDATE public.profiles
+  SET manager_id = NULL, updated_at = NOW()
+  WHERE manager_id = p_user_id;
+
+  -- 2. Détacher les prospects confiés à ce manager
+  UPDATE public.prospects
+  SET manager_id = NULL, updated_at = NOW()
+  WHERE manager_id = p_user_id;
+
+  UPDATE public.prospects
+  SET assigned_to = NULL, assigned_at = NULL, updated_at = NOW()
+  WHERE assigned_to = p_user_id;
+
+  -- 3. Nettoyer les assignations et activités si les tables existent
+  BEGIN
+    DELETE FROM public.prospect_assignments WHERE prospector_id = p_user_id;
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  BEGIN
+    DELETE FROM public.prospect_activities WHERE user_id = p_user_id;
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  -- 4. Supprimer le profil et l'authentification
+  DELETE FROM public.profiles WHERE id = p_user_id;
+  DELETE FROM auth.identities WHERE user_id = p_user_id;
+  DELETE FROM auth.users WHERE id = p_user_id;
+
+  RETURN jsonb_build_object('success', true, 'deleted_id', p_user_id);
+END;
+$fn_body$;
+
+GRANT EXECUTE ON FUNCTION public.admin_delete_responsable TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_delete_responsable TO service_role;
+
+-- ─── 9. Sécurité RLS sur la table prospects ───────────────────────────────────
 
 ALTER TABLE public.prospects ENABLE ROW LEVEL SECURITY;
 

@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Trash2,
   TrendingUp,
   Trophy,
   UserCheck,
@@ -69,6 +70,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ALGERIA_WILAYAS } from "@/lib/constants/algeria-wilayas";
 import {
   createResponsable,
+  deleteResponsable,
   getResponsables,
   getResponsableTeam,
 } from "@/lib/db/responsables";
@@ -142,6 +144,11 @@ function ResponsablesManagementPage() {
   const [targetResp, setTargetResp] = useState<Responsable | null>(null);
   const [newGeneratedPass, setNewGeneratedPass] = useState("");
   const [isResetting, setIsResetting] = useState(false);
+
+  // Modal de suppression de responsable
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [respToDelete, setRespToDelete] = useState<Responsable | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchResponsables = async () => {
     setLoading(true);
@@ -282,6 +289,30 @@ function ResponsablesManagementPage() {
       toast.error("Erreur : " + err.message);
     } finally {
       setIsResetting(false);
+    }
+  };
+
+  // Suppression d'un responsable
+  const handleDeleteResponsable = async () => {
+    if (!respToDelete) return;
+    setIsDeleting(true);
+    try {
+      const res = await deleteResponsable(respToDelete.id);
+      if (res.success) {
+        toast.success(`Le responsable ${respToDelete.full_name} a été supprimé.`);
+        setDeleteModalOpen(false);
+        setRespToDelete(null);
+        if (selectedRespForTeam === respToDelete.id) {
+          setSelectedRespForTeam(null);
+        }
+        await fetchResponsables();
+      } else {
+        toast.error(res.error || "Impossible de supprimer ce responsable.");
+      }
+    } catch (err: any) {
+      toast.error("Erreur lors de la suppression : " + err.message);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -541,6 +572,18 @@ function ResponsablesManagementPage() {
                               title={resp.status === "active" ? "Suspendre le compte" : "Activer le compte"}
                             >
                               {resp.status === "active" ? <UserX className="size-3.5" /> : <UserCheck className="size-3.5" />}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1"
+                              onClick={() => {
+                                setRespToDelete(resp);
+                                setDeleteModalOpen(true);
+                              }}
+                              title="Supprimer ce responsable"
+                            >
+                              <Trash2 className="size-3.5" />
                             </Button>
                           </div>
                         </TableCell>
@@ -806,9 +849,26 @@ function ResponsablesManagementPage() {
                         Tous les prospecteurs recrutés et encadrés par ce responsable.
                       </p>
                     </div>
-                    <Badge variant="outline" className="text-xs">
-                      {teamMembers.length} prospecteur(s) dans l'équipe
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">
+                        {teamMembers.length} prospecteur(s) dans l'équipe
+                      </Badge>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 gap-1.5 h-8"
+                        onClick={() => {
+                          const current = responsables.find((r) => r.id === selectedRespForTeam);
+                          if (current) {
+                            setRespToDelete(current);
+                            setDeleteModalOpen(true);
+                          }
+                        }}
+                      >
+                        <Trash2 className="size-3.5" />
+                        Supprimer ce responsable
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="rounded-2xl border border-border/80 bg-surface shadow-xs overflow-hidden">
@@ -979,6 +1039,71 @@ function ResponsablesManagementPage() {
             >
               {isResetting ? <RefreshCw className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
               Enregistrer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de confirmation de suppression */}
+      <Dialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2 text-rose-600">
+              <Trash2 className="size-5 text-rose-600" />
+              Supprimer le responsable
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground pt-1">
+              Êtes-vous sûr de vouloir supprimer définitivement le compte de{" "}
+              <strong className="text-foreground">{respToDelete?.full_name}</strong> (@{respToDelete?.username}) ?
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5 text-xs text-rose-900 space-y-2">
+            <div className="font-semibold flex items-center gap-1.5 text-rose-800">
+              <AlertCircle className="size-4 shrink-0 text-rose-600" />
+              Impact de la suppression :
+            </div>
+            <ul className="list-disc pl-4 space-y-1 text-rose-700">
+              <li>
+                <strong>Les {respToDelete?.team_count || 0} prospecteur(s) de son équipe ne seront PAS supprimés</strong> : ils restent actifs et seront rattachés directement au niveau Admin.
+              </li>
+              <li>
+                Les {respToDelete?.assigned_prospects_count || 0} prospects qui lui étaient confiés redeviendront non assignés.
+              </li>
+              <li>
+                L'historique et les données de conversions passées sont conservés.
+              </li>
+            </ul>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDeleteModalOpen(false);
+                setRespToDelete(null);
+              }}
+              disabled={isDeleting}
+              className="text-xs"
+            >
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={handleDeleteResponsable}
+              disabled={isDeleting}
+              className="text-xs gap-1.5 bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              {isDeleting ? (
+                <RefreshCw className="size-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="size-3.5" />
+              )}
+              Confirmer la suppression
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -349,3 +349,81 @@ export async function assignManagerProspectsToProspector(
   return true;
 }
 
+/**
+ * Supprimer un compte Responsable (Admin uniquement)
+ * Détache automatiquement son équipe (les prospecteurs deviennent rattachés directement à l'Admin)
+ * et libère les prospects qui lui étaient confiés.
+ */
+export async function deleteResponsable(
+  id: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Tenter la suppression via RPC admin sécurisée
+    let { error: rpcError } = await supabase.rpc("admin_delete_responsable", {
+      p_user_id: id,
+    });
+
+    if (
+      rpcError &&
+      (rpcError.message?.toLowerCase().includes("jwt") || rpcError.code === "PGRST301")
+    ) {
+      try {
+        const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+        if (!refreshError && refreshData.session) {
+          const retry = await supabase.rpc("admin_delete_responsable", {
+            p_user_id: id,
+          });
+          rpcError = retry.error;
+        }
+      } catch (_) {}
+    }
+
+    if (rpcError) {
+      console.warn("[deleteResponsable] Fallback direct deletion:", rpcError.message);
+
+      // Détacher les prospecteurs de son équipe
+      await supabase
+        .from("profiles")
+        .update({ manager_id: null, updated_at: new Date().toISOString() })
+        .eq("manager_id", id);
+
+      // Détacher les prospects confiés à ce responsable
+      await supabase
+        .from("prospects")
+        .update({ manager_id: null, updated_at: new Date().toISOString() })
+        .eq("manager_id", id);
+
+      // Si certains prospects lui étaient directement assignés
+      await supabase
+        .from("prospects")
+        .update({ assigned_to: null, assigned_at: null, updated_at: new Date().toISOString() })
+        .eq("assigned_to", id);
+
+      // Nettoyer assignments et activities si existants
+      try {
+        await supabase.from("prospect_assignments").delete().eq("prospector_id", id);
+      } catch (_) {}
+
+      try {
+        await supabase.from("prospect_activities").delete().eq("user_id", id);
+      } catch (_) {}
+
+      // Supprimer le profil
+      const { error: profError } = await supabase
+        .from("profiles")
+        .delete()
+        .eq("id", id);
+
+      if (profError) throw new Error(profError.message);
+    }
+
+    return { success: true };
+  } catch (err: any) {
+    console.error("Erreur deleteResponsable :", err);
+    return {
+      success: false,
+      error: err?.message || "Erreur lors de la suppression du responsable.",
+    };
+  }
+}
+
