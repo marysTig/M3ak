@@ -22,7 +22,7 @@ export async function getProspects(filters?: {
       .from("prospects")
       .select(`
         *,
-        prospector:profiles(id, full_name, username, phone, wilaya)
+        prospector:profiles!prospects_assigned_to_fkey(id, full_name, username, phone, wilaya)
       `)
       .order("created_at", { ascending: false });
 
@@ -79,6 +79,25 @@ export async function getProspects(filters?: {
             .order("created_at", { ascending: false })
             .range(fbFrom, fbFrom + CHUNK_SIZE - 1);
 
+          if (filters?.status && filters.status !== "all") {
+            fallbackQ = fallbackQ.eq("status", filters.status);
+          }
+          if (filters?.finale && filters.finale !== "all") {
+            if (filters.finale === "none") {
+              fallbackQ = fallbackQ.is("finale", null);
+            } else {
+              fallbackQ = fallbackQ.eq("finale", filters.finale);
+            }
+          }
+          if (filters?.wilaya && filters.wilaya !== "all") {
+            fallbackQ = fallbackQ.eq("wilaya", filters.wilaya);
+          }
+          if (filters?.commune && filters.commune !== "all") {
+            fallbackQ = fallbackQ.eq("commune", filters.commune);
+          }
+          if (filters?.category && filters.category !== "all") {
+            fallbackQ = fallbackQ.eq("category", filters.category);
+          }
           if (filters?.prospectorId && filters.prospectorId !== "all") {
             if (filters.prospectorId === "unassigned") {
               fallbackQ = fallbackQ.is("assigned_to", null);
@@ -86,6 +105,14 @@ export async function getProspects(filters?: {
               fallbackQ = fallbackQ.eq("assigned_to", filters.prospectorId);
             }
           }
+          if (filters?.managerId && filters.managerId !== "all") {
+            if (filters.managerId === "unassigned") {
+              fallbackQ = fallbackQ.is("manager_id", null);
+            } else {
+              fallbackQ = fallbackQ.eq("manager_id", filters.managerId);
+            }
+          }
+
           const fallbackRes = await fallbackQ;
           if (fallbackRes.error) {
             console.error("Erreur fallback prospects :", fallbackRes.error.message);
@@ -111,6 +138,33 @@ export async function getProspects(filters?: {
       } else {
         from += CHUNK_SIZE;
       }
+    }
+
+    // Hydrater les profils prospecteurs si non présents (ex: fallback)
+    const missingProspectorIds = Array.from(
+      new Set(
+        allData
+          .filter((p) => p.assigned_to && !p.prospector)
+          .map((p) => p.assigned_to)
+      )
+    );
+
+    if (missingProspectorIds.length > 0) {
+      try {
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("id, full_name, username, phone, wilaya")
+          .in("id", missingProspectorIds);
+
+        if (profs && profs.length > 0) {
+          const profMap = new Map(profs.map((pr) => [pr.id, pr]));
+          for (const p of allData) {
+            if (p.assigned_to && !p.prospector && profMap.has(p.assigned_to)) {
+              p.prospector = profMap.get(p.assigned_to);
+            }
+          }
+        }
+      } catch (_) {}
     }
 
     let list = (allData ?? []) as unknown as Prospect[];
@@ -276,7 +330,7 @@ export async function updateProspectNotes(
     .eq("id", id)
     .select(`
       *,
-      prospector:profiles(id, full_name, username, phone, wilaya)
+      prospector:profiles!prospects_assigned_to_fkey(id, full_name, username, phone, wilaya)
     `)
     .single();
 
