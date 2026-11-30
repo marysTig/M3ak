@@ -229,6 +229,23 @@ export async function promoteProspectorToResponsable(
       if (updErr) return { success: false, error: updErr.message };
     }
 
+    // Après promotion : migrer tous les prospects qui étaient assignés à cet utilisateur
+    // vers sa gestion de responsable (manager_id = son propre id).
+    // Cela garantit que sa liste personnelle reste visible dans le dashboard responsable.
+    try {
+      await supabase
+        .from("prospects")
+        .update({ manager_id: prospectorId, updated_at: new Date().toISOString() })
+        .eq("assigned_to", prospectorId)
+        .neq("manager_id", prospectorId);
+    } catch (_) {
+      // Non-bloquant : la promotion a réussi même si cette migration échoue
+      console.warn("[promoteProspectorToResponsable] Impossible de migrer les prospects existants.");
+    }
+
+    // Essayer aussi via RPC (la fonction SQL fait déjà cette migration côté serveur)
+    // La migration ci-dessus sert de filet de sécurité pour le cas fallback direct.
+
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || "Erreur promotion" };

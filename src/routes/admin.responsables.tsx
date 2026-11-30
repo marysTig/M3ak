@@ -3,8 +3,10 @@ import {
   AlertCircle,
   Briefcase,
   CheckCircle2,
+  ChevronRight,
   Copy,
   Eye,
+  FileSpreadsheet,
   KeyRound,
   Lock,
   MapPin,
@@ -15,12 +17,14 @@ import {
   Trash2,
   TrendingUp,
   Trophy,
+  UploadCloud,
   UserCheck,
   UserPlus,
   Users,
   UserX,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import type { DragEvent, ChangeEvent } from "react";
 import { toast } from "sonner";
 import {
   Bar,
@@ -75,6 +79,9 @@ import {
   getResponsableTeam,
 } from "@/lib/db/responsables";
 import { resetProspectorPassword, updateProspectorStatus } from "@/lib/db/prospectors";
+import { importAndAssignExcelProspects } from "@/lib/db/prospects";
+import type { ExcelParseResult } from "@/lib/excel-parser";
+import { parseProspectsExcelFile } from "@/lib/excel-parser";
 import type { Prospector, Responsable } from "@/lib/types/prospection";
 
 export const Route = createFileRoute("/admin/responsables")({
@@ -150,6 +157,20 @@ function ResponsablesManagementPage() {
   const [respToDelete, setRespToDelete] = useState<Responsable | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // ─── Workflow Import & Attribution Excel ───────────────────────────────
+  const [excelFile, setExcelFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [parseResult, setParseResult] = useState<ExcelParseResult | null>(null);
+  const [parsing, setParsing] = useState(false);
+  const [excelStep, setExcelStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [targetImportResponsableId, setTargetImportResponsableId] = useState<string>("");
+  const [committingImport, setCommittingImport] = useState(false);
+  const [importReport, setImportReport] = useState<{
+    inserted: number;
+    duplicates: number;
+    rejected: number;
+  } | null>(null);
+
   const fetchResponsables = async () => {
     setLoading(true);
     try {
@@ -192,6 +213,77 @@ function ResponsablesManagementPage() {
     navigate({
       search: (prev) => ({ ...prev, tab: newTab }),
     });
+  };
+
+  // ─── Gestionnaires du workflow Excel ──────────────────────────────────
+  const processExcelFile = async (file: File) => {
+    if (!file.name.endsWith(".xlsx") && !file.name.endsWith(".xls")) {
+      toast.error("Format invalide. Veuillez importer un fichier Excel (.xlsx ou .xls).");
+      return;
+    }
+    setExcelFile(file);
+    setParsing(true);
+    try {
+      const result = await parseProspectsExcelFile(file);
+      setParseResult(result);
+      setExcelStep(2);
+    } catch (err: any) {
+      toast.error(`Erreur de lecture du fichier Excel : ${err?.message}`);
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleFileDrop = async (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) processExcelFile(files[0]);
+  };
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) processExcelFile(e.target.files[0]);
+  };
+
+  const handleCommitExcelImport = async () => {
+    if (!parseResult || parseResult.validRows.length === 0) return;
+    setCommittingImport(true);
+    try {
+      const res = await importAndAssignExcelProspects({
+        filename: parseResult.filename,
+        assigned_to: null,
+        manager_id: targetImportResponsableId && targetImportResponsableId !== "none" ? targetImportResponsableId : null,
+        rows: parseResult.validRows.map((r) => ({
+          business_name: r.business_name,
+          wilaya: r.wilaya,
+          commune: r.commune,
+          phone: r.phone,
+          category: r.category,
+          status: r.status,
+          finale: r.finale,
+        })),
+      });
+
+      setImportReport({
+        inserted: res.insertedCount,
+        duplicates: res.duplicateCount,
+        rejected: res.rejectedCount + parseResult.invalidRows.length,
+      });
+      setExcelStep(5);
+      fetchResponsables();
+    } catch (err: any) {
+      toast.error(`Erreur lors de l'enregistrement : ${err?.message}`);
+    } finally {
+      setCommittingImport(false);
+    }
+  };
+
+  const resetExcelWorkflow = () => {
+    setExcelStep(1);
+    setExcelFile(null);
+    setParseResult(null);
+    setImportReport(null);
+    setTargetImportResponsableId("");
   };
 
   // Filtrage des responsables
@@ -402,6 +494,10 @@ function ResponsablesManagementPage() {
           <TabsTrigger value="tracking" className="gap-2 text-xs">
             <TrendingUp className="size-3.5" />
             Suivi des équipes
+          </TabsTrigger>
+          <TabsTrigger value="import" className="gap-2 text-xs">
+            <FileSpreadsheet className="size-3.5" />
+            Importer des listes
           </TabsTrigger>
         </TabsList>
 
@@ -982,6 +1078,275 @@ function ResponsablesManagementPage() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* ─── Onglet Import Excel ───────────────────────────────────────── */}
+        <TabsContent value="import" className="space-y-6">
+          <div className="rounded-2xl border border-border/80 bg-surface/70 p-6 shadow-sm backdrop-blur-sm space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h3 className="font-semibold text-lg flex items-center gap-2">
+                  <FileSpreadsheet className="size-5 text-emerald-500" />
+                  Importer une liste de commerces pour un Responsable
+                </h3>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  Workflow en 5 étapes : importez un fichier Excel et attribuez la liste directement à un responsable.
+                </p>
+              </div>
+              {excelStep > 1 && (
+                <Button variant="ghost" size="sm" onClick={resetExcelWorkflow}>
+                  Réinitialiser
+                </Button>
+              )}
+            </div>
+
+            {/* Stepper visuel */}
+            <div className="flex items-center justify-between max-w-3xl text-xs font-medium border-b border-border/60 pb-4 overflow-x-auto">
+              <span className={`flex items-center gap-1.5 shrink-0 ${excelStep >= 1 ? "text-primary font-bold" : "text-muted-foreground"}`}>
+                <span className="flex size-5 items-center justify-center rounded-full border border-current text-[11px]">1</span>
+                Importation
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+              <span className={`flex items-center gap-1.5 shrink-0 ${excelStep >= 2 ? "text-primary font-bold" : "text-muted-foreground"}`}>
+                <span className="flex size-5 items-center justify-center rounded-full border border-current text-[11px]">2</span>
+                Prévisualisation
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+              <span className={`flex items-center gap-1.5 shrink-0 ${excelStep >= 3 ? "text-primary font-bold" : "text-muted-foreground"}`}>
+                <span className="flex size-5 items-center justify-center rounded-full border border-current text-[11px]">3</span>
+                Vérification
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+              <span className={`flex items-center gap-1.5 shrink-0 ${excelStep >= 4 ? "text-primary font-bold" : "text-muted-foreground"}`}>
+                <span className="flex size-5 items-center justify-center rounded-full border border-current text-[11px]">4</span>
+                Attribution
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+              <span className={`flex items-center gap-1.5 shrink-0 ${excelStep >= 5 ? "text-emerald-500 font-bold" : "text-muted-foreground"}`}>
+                <span className="flex size-5 items-center justify-center rounded-full border border-current text-[11px]">5</span>
+                Validation
+              </span>
+            </div>
+
+            {/* ÉTAPE 1 : Drag & Drop */}
+            {excelStep === 1 && (
+              <div className="space-y-4 max-w-2xl">
+                <div
+                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleFileDrop}
+                  className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition-colors cursor-pointer ${
+                    isDragging ? "border-primary bg-primary/10" : "border-border/80 hover:border-primary/60 bg-surface/50"
+                  }`}
+                  onClick={() => document.getElementById("excel-upload-responsable")?.click()}
+                >
+                  <input
+                    id="excel-upload-responsable"
+                    type="file"
+                    accept=".xlsx, .xls"
+                    className="hidden"
+                    onChange={handleFileInputChange}
+                  />
+                  <div className="flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 mb-3">
+                    <UploadCloud className="size-8" />
+                  </div>
+                  <h4 className="font-semibold text-foreground text-sm">
+                    Glissez-déposez votre fichier Excel ici
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ou cliquez pour sélectionner un fichier <strong>.xlsx</strong> sur votre ordinateur
+                  </p>
+                  <div className="mt-4 rounded-xl border border-border/60 bg-surface p-3 text-[11px] text-muted-foreground text-left space-y-1">
+                    <div className="font-semibold text-foreground">Colonnes Excel reconnues :</div>
+                    <div>1. Nom du prospect | 2. Wilaya | 3. Commune | 4. Téléphone | 5. Activité</div>
+                    <div className="text-[10px]">(Statut et Finale initialisés automatiquement si non spécifiés)</div>
+                  </div>
+                </div>
+                {parsing && (
+                  <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                    <RefreshCw className="size-4 animate-spin text-primary" />
+                    Lecture et analyse du fichier Excel en cours...
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ÉTAPE 2 : Prévisualisation */}
+            {excelStep === 2 && parseResult && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-semibold text-sm">
+                      Fichier analysé : <strong>{parseResult.filename}</strong>
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      {parseResult.totalRows} ligne(s) détectée(s) — {parseResult.validRows.length} valide(s), {parseResult.invalidRows.length} avec erreurs
+                    </p>
+                  </div>
+                  <Button size="sm" onClick={() => setExcelStep(3)} className="gap-1.5">
+                    Passer à la vérification
+                    <ChevronRight className="size-4" />
+                  </Button>
+                </div>
+                <div className="rounded-xl border border-border/80 p-4 max-h-72 overflow-y-auto text-xs">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-border/60 text-muted-foreground">
+                        <th className="py-1.5 pr-3 font-semibold">#</th>
+                        <th className="py-1.5 pr-3 font-semibold">Nom du commerce</th>
+                        <th className="py-1.5 pr-3 font-semibold">Wilaya</th>
+                        <th className="py-1.5 pr-3 font-semibold">Commune</th>
+                        <th className="py-1.5 font-semibold">Téléphone</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {parseResult.validRows.slice(0, 20).map((r, i) => (
+                        <tr key={i} className="border-b border-border/40">
+                          <td className="py-1 pr-3 text-muted-foreground">{r.index}</td>
+                          <td className="py-1 pr-3 font-medium">{r.business_name}</td>
+                          <td className="py-1 pr-3">{r.wilaya}</td>
+                          <td className="py-1 pr-3">{r.commune}</td>
+                          <td className="py-1 font-mono">{r.phone}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {parseResult.validRows.length > 20 && (
+                    <p className="text-[11px] text-muted-foreground mt-2 text-center">
+                      … et {parseResult.validRows.length - 20} autres lignes valides
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ÉTAPE 3 : Vérification */}
+            {excelStep === 3 && parseResult && (
+              <div className="space-y-6 max-w-3xl">
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+                    <div className="text-2xl font-bold text-emerald-600">{parseResult.validRows.length}</div>
+                    <div className="text-xs text-muted-foreground">Lignes prêtes</div>
+                  </div>
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+                    <div className="text-2xl font-bold text-amber-500">{parseResult.duplicateCount}</div>
+                    <div className="text-xs text-muted-foreground">Doublons téléphoniques</div>
+                  </div>
+                  <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
+                    <div className="text-2xl font-bold text-rose-500">{parseResult.invalidRows.length}</div>
+                    <div className="text-xs text-muted-foreground">Lignes incomplètes</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <Button variant="outline" size="sm" onClick={() => setExcelStep(2)}>
+                    Retour à la prévisualisation
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setExcelStep(4)}
+                    disabled={parseResult.validRows.length === 0}
+                    className="gap-1.5"
+                  >
+                    Continuer vers l'attribution
+                    <ChevronRight className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* ÉTAPE 4 : Attribution au responsable */}
+            {excelStep === 4 && parseResult && (
+              <div className="space-y-6 max-w-xl">
+                <div>
+                  <h4 className="font-semibold text-sm mb-1">Attribuer la liste à un Responsable</h4>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    Sélectionnez le responsable qui recevra ces {parseResult.validRows.length} commerces dans sa liste de gestion.
+                    Laissez vide pour importer sans attribution.
+                  </p>
+                  <Select value={targetImportResponsableId} onValueChange={setTargetImportResponsableId}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder="Choisir un responsable (optionnel)..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" className="text-muted-foreground italic">
+                        — Aucun responsable (liste non attribuée) —
+                      </SelectItem>
+                      {responsables.map((r) => (
+                        <SelectItem key={r.id} value={r.id} className="font-semibold text-primary">
+                          ★ {r.full_name} (@{r.username})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="rounded-xl border border-border p-4 bg-surface/50 text-xs text-muted-foreground space-y-1">
+                  <div>• Fichier source : <strong>{parseResult.filename}</strong></div>
+                  <div>• Commerces à importer : <strong>{parseResult.validRows.length}</strong></div>
+                  <div>• Date d'attribution : <strong>{new Date().toLocaleDateString("fr-FR")}</strong></div>
+                  <div>• Les listes existantes restent strictement préservées.</div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <Button variant="outline" size="sm" onClick={() => setExcelStep(3)}>
+                    Retour
+                  </Button>
+                  <Button
+                    onClick={handleCommitExcelImport}
+                    disabled={committingImport}
+                    className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    {committingImport ? (
+                      <RefreshCw className="size-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="size-4" />
+                    )}
+                    Confirmer et enregistrer dans Supabase
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* ÉTAPE 5 : Rapport final */}
+            {excelStep === 5 && importReport && (
+              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 space-y-4 max-w-xl">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="size-7 text-emerald-500" />
+                  <div>
+                    <h4 className="font-bold text-lg text-emerald-950 dark:text-emerald-100">
+                      Importation réussie !
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      Les commerces ont été enregistrés et sont synchronisés avec le dashboard du responsable.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3 text-center pt-2">
+                  <div className="rounded-xl bg-surface p-3 border border-border">
+                    <div className="text-2xl font-bold text-emerald-600">{importReport.inserted}</div>
+                    <div className="text-xs text-muted-foreground">Commerces créés</div>
+                  </div>
+                  <div className="rounded-xl bg-surface p-3 border border-border">
+                    <div className="text-2xl font-bold text-amber-500">{importReport.duplicates}</div>
+                    <div className="text-xs text-muted-foreground">Doublons ignorés</div>
+                  </div>
+                  <div className="rounded-xl bg-surface p-3 border border-border">
+                    <div className="text-2xl font-bold text-rose-500">{importReport.rejected}</div>
+                    <div className="text-xs text-muted-foreground">Rejetés</div>
+                  </div>
+                </div>
+                <Button
+                  onClick={() => {
+                    resetExcelWorkflow();
+                    handleTabChange("all");
+                  }}
+                  className="w-full gap-2 mt-4"
+                >
+                  Consulter la liste des responsables
+                </Button>
+              </div>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
 
