@@ -324,29 +324,76 @@ export async function assignManagerProspectsToProspector(
   prospectIds: string[],
   prospectorId: string | null,
   managerId: string
-): Promise<boolean> {
-  if (prospectIds.length === 0) return true;
+): Promise<{ success: boolean; count?: number; error?: string }> {
+  if (prospectIds.length === 0) return { success: true, count: 0 };
 
-  const now = new Date().toISOString();
-  const CHUNK_SIZE = 50;
+  // 1. Tenter la RPC responsable_assign_prospects (SECURITY DEFINER)
+  try {
+    const { data: rpcData, error: rpcError } = await supabase.rpc("responsable_assign_prospects", {
+      p_prospect_ids: prospectIds,
+      p_prospector_id: prospectorId || null,
+    });
 
-  for (let i = 0; i < prospectIds.length; i += CHUNK_SIZE) {
-    const chunk = prospectIds.slice(i, i + CHUNK_SIZE);
-    const { error } = await supabase
-      .from("prospects")
-      .update({
-        assigned_to: prospectorId,
-        assigned_at: prospectorId ? now : null,
-        manager_id: managerId,
-        updated_at: now,
-      })
-      .in("id", chunk)
-      .eq("manager_id", managerId); // Sécurité : uniquement les prospects du responsable
+    if (!rpcError && rpcData?.success) {
+      return { success: true, count: rpcData.updated_count };
+    }
 
-    if (error) throw new Error(error.message);
+    if (rpcError) {
+      console.warn("[assignManagerProspectsToProspector] RPC warning/fallback :", rpcError.message);
+      // Si l'erreur est fonctionnelle (ex: ne fait pas partie de l'équipe), l'arrêter
+      if (
+        rpcError.message?.includes("équipe") ||
+        rpcError.message?.includes("réservée") ||
+        rpcError.message?.includes("Sécurité")
+      ) {
+        return { success: false, error: rpcError.message };
+      }
+    }
+  } catch (err: any) {
+    console.warn("[assignManagerProspectsToProspector] RPC call exception :", err);
   }
 
-  return true;
+  // 2. Fallback direct update si la RPC n'est pas encore créée dans Supabase
+  try {
+    const now = new Date().toISOString();
+    const CHUNK_SIZE = 50;
+    let totalUpdated = 0;
+
+    for (let i = 0; i < prospectIds.length; i += CHUNK_SIZE) {
+      const chunk = prospectIds.slice(i, i + CHUNK_SIZE);
+      const { data, error } = await supabase
+        .from("prospects")
+        .update({
+          assigned_to: prospectorId,
+          assigned_at: prospectorId ? now : null,
+          manager_id: managerId,
+          updated_at: now,
+        })
+        .in("id", chunk)
+        .eq("manager_id", managerId)
+        .select("id");
+
+      if (error) {
+        console.error("[assignManagerProspectsToProspector] Direct update error :", error.message);
+        return { success: false, error: error.message };
+      }
+
+      totalUpdated += data?.length || 0;
+    }
+
+    if (totalUpdated === 0 && prospectIds.length > 0) {
+      return {
+        success: false,
+        error:
+          "Les commerces n'ont pas pu être attribués en base de données. Veuillez exécuter le script SQL supabase-responsables-teams.sql dans Supabase pour autoriser l'affectation par le responsable.",
+      };
+    }
+
+    return { success: true, count: totalUpdated };
+  } catch (err: any) {
+    console.error("[assignManagerProspectsToProspector] Catch error :", err);
+    return { success: false, error: err?.message || "Erreur lors de l'attribution." };
+  }
 }
 
 /**

@@ -237,17 +237,23 @@ function ResponsableDashboardPage() {
     setIsAssigning(true);
     try {
       const targetId = targetProspectorForAssign === "unassigned" ? null : targetProspectorForAssign;
-      await assignManagerProspectsToProspector(selectedProspectIds, targetId, profile.id);
+      const res = await assignManagerProspectsToProspector(selectedProspectIds, targetId, profile.id);
+
+      if (!res.success) {
+        toast.error(res.error || "Erreur lors de l'attribution des prospects.");
+        return;
+      }
 
       toast.success(
         targetId
-          ? `${selectedProspectIds.length} commerce(s) attribué(s) au prospecteur avec succès.`
-          : `${selectedProspectIds.length} commerce(s) retiré(s) de l'affectation.`
+          ? `${res.count || selectedProspectIds.length} commerce(s) attribué(s) au prospecteur avec succès.`
+          : `${res.count || selectedProspectIds.length} commerce(s) retiré(s) de l'affectation.`
       );
 
       setSelectedProspectIds([]);
       setAssignModalOpen(false);
-      loadAllData();
+      setTargetProspectorForAssign("");
+      await loadAllData();
     } catch (err: any) {
       toast.error("Erreur lors de l'attribution : " + err.message);
     } finally {
@@ -1078,24 +1084,36 @@ function ResponsableDashboardPage() {
           </DialogHeader>
 
           <div className="space-y-3 py-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Membre de l'équipe</Label>
-              <Select value={targetProspectorForAssign} onValueChange={setTargetProspectorForAssign}>
-                <SelectTrigger className="h-9 text-xs">
-                  <SelectValue placeholder="Sélectionner un commercial" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unassigned" className="text-amber-600 font-semibold">
-                    Désassigner (Remettre en non réparti)
-                  </SelectItem>
-                  {teamMembers.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>
-                      {m.full_name} (@{m.username} - {m.assigned_count || 0} actuels)
+            {teamMembers.length === 0 ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
+                <div className="font-semibold flex items-center gap-1.5">
+                  <AlertCircle className="size-4 shrink-0 text-amber-600" />
+                  Aucun prospecteur dans votre équipe
+                </div>
+                <p className="text-amber-700">
+                  Vous devez d'abord créer un prospecteur dans l'onglet « Nouveau prospecteur » avant de pouvoir lui attribuer des commerces.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Membre de l'équipe</Label>
+                <Select value={targetProspectorForAssign} onValueChange={setTargetProspectorForAssign}>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Sélectionner un commercial" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unassigned" className="text-amber-600 font-semibold">
+                      Désassigner (Remettre en non réparti)
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                    {teamMembers.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.full_name} (@{m.username} - {m.assigned_count || 0} actuels)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
