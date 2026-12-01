@@ -60,7 +60,7 @@ export function LoyaltyCard({
         {socialLinks && (
           <SocialLinksBar
             links={socialLinks}
-            className="justify-start pt-1"
+            className="justify-center pt-1"
           />
         )}
       </div>

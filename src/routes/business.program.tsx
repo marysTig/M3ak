@@ -267,8 +267,14 @@ export function VirtualCard({
       </div>
 
       {/* Center QR Code section */}
-      <div className="relative z-10 my-auto flex flex-col items-center justify-center py-1 sm:py-2">
+      <div className="relative z-10 my-auto flex flex-col items-center justify-center gap-2.5 py-1 sm:py-2">
         <CardQrCode token={qrToken} compact={compact} />
+        {socialLinks && (
+          <SocialLinksBar
+            links={socialLinks}
+            variant="card"
+          />
+        )}
       </div>
 
       {/* Bottom section depending on cardType */}
@@ -324,13 +330,6 @@ export function VirtualCard({
                 🎁 {stampReward}
               </span>
             </div>
-          )}
-          {socialLinks && (
-            <SocialLinksBar
-              links={socialLinks}
-              variant="card"
-              textColor={theme.textColor}
-            />
           )}
           <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-widest" style={{ color: theme.textColor, opacity: 0.6 }}>
             M3AK

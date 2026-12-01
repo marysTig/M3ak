@@ -34,15 +34,26 @@ export function normalizeSocialUrl(raw: string | null | undefined, platform: Soc
 
 export function TikTokIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.87a8.16 8.16 0 0 0 4.76 1.52v-3.4a4.85 4.85 0 0 1-1-.3Z" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path
+        fill="#25F4EE"
+        d="M18.75 6.1a4.83 4.83 0 0 1-3.77-4.25V1.4h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 2.31 14.4a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.27a8.16 8.16 0 0 0 4.76 1.52v-3.4a4.85 4.85 0 0 1-1-.29Z"
+      />
+      <path
+        fill="#FE2C55"
+        d="M20.25 7.2a4.83 4.83 0 0 1-3.77-4.25V2.5h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.81 15.5a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V9.37a8.16 8.16 0 0 0 4.76 1.52v-3.4a4.85 4.85 0 0 1-1-.29Z"
+      />
+      <path
+        fill="#000000"
+        d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.87a8.16 8.16 0 0 0 4.76 1.52v-3.4a4.85 4.85 0 0 1-1-.3Z"
+      />
     </svg>
   );
 }
 
 export function FacebookIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true" className={className}>
       <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95Z" />
     </svg>
   );
@@ -50,10 +61,17 @@ export function FacebookIcon({ className }: { className?: string }) {
 
 export function InstagramIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <defs>
+        <linearGradient id="m3ak-ig-grad" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F58529" />
+          <stop offset="50%" stopColor="#DD2A7B" />
+          <stop offset="100%" stopColor="#8134AF" />
+        </linearGradient>
+      </defs>
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" stroke="url(#m3ak-ig-grad)" strokeWidth="2.2" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" stroke="url(#m3ak-ig-grad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="17.5" cy="6.5" r="1.2" fill="#DD2A7B" />
     </svg>
   );
 }
@@ -63,51 +81,46 @@ const SOCIAL_ITEMS: {
   platform: SocialPlatform;
   label: string;
   icon: typeof TikTokIcon;
-  badgeClass: string;
+  iconClassName?: string;
 }[] = [
   {
     key: "tiktok_url",
     platform: "tiktok",
     label: "TikTok",
     icon: TikTokIcon,
-    badgeClass: "hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-900",
   },
   {
     key: "facebook_url",
     platform: "facebook",
     label: "Facebook",
     icon: FacebookIcon,
-    badgeClass: "text-[#1877F2] hover:bg-[#1877F2] hover:text-white",
   },
   {
     key: "instagram_url",
     platform: "instagram",
     label: "Instagram",
     icon: InstagramIcon,
-    badgeClass: "text-[#E4405F] hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:text-white",
   },
   {
     key: "website_url",
     platform: "website",
     label: "Site internet",
     icon: Globe,
-    badgeClass: "text-primary hover:bg-primary hover:text-primary-foreground",
+    iconClassName: "text-[#0284C7]",
   },
 ];
 
 /**
- * Affiche les icônes cliquables des réseaux sociaux configurés par le commerçant.
- * Ne rend rien si aucun lien n'est renseigné.
+ * Affiche les icônes cliquables des réseaux sociaux configurés par le commerçant,
+ * centrées et avec leurs couleurs officielles.
  */
 export function SocialLinksBar({
   links,
   variant = "default",
-  textColor,
   className,
 }: {
   links: SocialLinksData;
   variant?: "default" | "card";
-  textColor?: string;
   className?: string;
 }) {
   const activeItems = SOCIAL_ITEMS.map((item) => ({
@@ -117,41 +130,16 @@ export function SocialLinksBar({
 
   if (activeItems.length === 0) return null;
 
-  const isLightText = textColor !== "#1a1d21";
-
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center",
-        variant === "card" ? "justify-end gap-1.5" : "justify-center gap-2.5",
+        "flex flex-wrap items-center justify-center",
+        variant === "card" ? "gap-2" : "gap-2.5",
         className
       )}
     >
       {activeItems.map((item) => {
         const Icon = item.icon;
-        if (variant === "card") {
-          return (
-            <a
-              key={item.platform}
-              href={item.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={item.label}
-              title={item.label}
-              onClick={(e) => e.stopPropagation()}
-              className="inline-flex size-7 sm:size-8 items-center justify-center rounded-lg transition-transform duration-150 hover:scale-110 active:scale-95"
-              style={{
-                background: isLightText ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.08)",
-                border: isLightText ? "1px solid rgba(255,255,255,0.25)" : "1px solid rgba(0,0,0,0.14)",
-                color: textColor || "#ffffff",
-                backdropFilter: "blur(6px)",
-              }}
-            >
-              <Icon className="size-3.5 sm:size-4" />
-            </a>
-          );
-        }
-
         return (
           <a
             key={item.platform}
@@ -160,16 +148,21 @@ export function SocialLinksBar({
             rel="noopener noreferrer"
             aria-label={item.label}
             title={item.label}
+            onClick={(e) => e.stopPropagation()}
             className={cn(
-              "inline-flex size-10 items-center justify-center rounded-xl border border-border/80 bg-surface shadow-xs transition-all duration-200 hover:scale-105 hover:border-transparent",
-              item.badgeClass
+              "inline-flex items-center justify-center rounded-xl bg-white/95 shadow-sm ring-1 ring-black/10 transition-transform duration-150 hover:scale-110 active:scale-95",
+              variant === "card" ? "size-8 sm:size-9" : "size-10"
             )}
           >
-            <Icon className="size-4.5" />
+            <Icon
+              className={cn(
+                variant === "card" ? "size-4 sm:size-4.5" : "size-5",
+                item.iconClassName
+              )}
+            />
           </a>
         );
       })}
     </div>
   );
 }
-
