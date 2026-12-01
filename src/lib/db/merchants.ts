@@ -5,7 +5,17 @@ import { supabase } from "../supabase";
 import { getValidSession, type Merchant } from "../auth";
 
 export type MerchantUpdate = Partial<Pick<Merchant,
-  "name" | "category" | "email" | "phone" | "address" | "logo_url" | "slug"
+  | "name"
+  | "category"
+  | "email"
+  | "phone"
+  | "address"
+  | "logo_url"
+  | "slug"
+  | "tiktok_url"
+  | "facebook_url"
+  | "instagram_url"
+  | "website_url"
 >>;
 
 /** Durée d'activation : 1 mois, 3 mois, 6 mois ou 1 an */

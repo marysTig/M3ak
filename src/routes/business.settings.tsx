@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Globe } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app/page-header";
+import { FacebookIcon, InstagramIcon, TikTokIcon } from "@/components/app/social-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +34,10 @@ function SettingsPage() {
     email: "",
     phone: "",
     address: "",
+    tiktok_url: "",
+    facebook_url: "",
+    instagram_url: "",
+    website_url: "",
   });
 
   useEffect(() => {
@@ -44,6 +50,10 @@ function SettingsPage() {
           email: merch.email ?? "",
           phone: merch.phone ?? "",
           address: merch.address ?? "",
+          tiktok_url: merch.tiktok_url ?? "",
+          facebook_url: merch.facebook_url ?? "",
+          instagram_url: merch.instagram_url ?? "",
+          website_url: merch.website_url ?? "",
         });
       }
     });
@@ -59,6 +69,10 @@ function SettingsPage() {
         email: form.email.trim() || null,
         phone: form.phone.trim() || null,
         address: form.address.trim() || null,
+        tiktok_url: form.tiktok_url.trim() || null,
+        facebook_url: form.facebook_url.trim() || null,
+        instagram_url: form.instagram_url.trim() || null,
+        website_url: form.website_url.trim() || null,
       });
       setMerchant(updated);
       toast.success("Paramètres sauvegardés", {
@@ -113,6 +127,65 @@ function SettingsPage() {
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
               placeholder="Rue, quartier, ville…"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="card-surface p-5 sm:p-6">
+        <div className="mb-5">
+          <h2 className="font-semibold">Réseaux sociaux & Site internet</h2>
+          <p className="text-sm text-muted-foreground">
+            Liens optionnels. S'ils sont renseignés, ils apparaîtront sous forme d'icônes cliquables sur la carte de fidélité de vos clients.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <TikTokIcon className="size-4" />
+              TikTok <span className="text-xs font-normal text-muted-foreground">(optionnel)</span>
+            </Label>
+            <Input
+              value={form.tiktok_url}
+              onChange={(e) => setForm({ ...form, tiktok_url: e.target.value })}
+              placeholder="https://www.tiktok.com/@moncommerce"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <FacebookIcon className="size-4 text-[#1877F2]" />
+              Facebook <span className="text-xs font-normal text-muted-foreground">(optionnel)</span>
+            </Label>
+            <Input
+              value={form.facebook_url}
+              onChange={(e) => setForm({ ...form, facebook_url: e.target.value })}
+              placeholder="https://www.facebook.com/moncommerce"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <InstagramIcon className="size-4 text-[#E4405F]" />
+              Instagram <span className="text-xs font-normal text-muted-foreground">(optionnel)</span>
+            </Label>
+            <Input
+              value={form.instagram_url}
+              onChange={(e) => setForm({ ...form, instagram_url: e.target.value })}
+              placeholder="https://www.instagram.com/moncommerce"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Globe className="size-4 text-primary" />
+              Site internet <span className="text-xs font-normal text-muted-foreground">(optionnel)</span>
+            </Label>
+            <Input
+              value={form.website_url}
+              onChange={(e) => setForm({ ...form, website_url: e.target.value })}
+              placeholder="https://www.moncommerce.dz"
             />
           </div>
         </div>

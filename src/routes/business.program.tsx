@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app/page-header";
+import { SocialLinksBar } from "@/components/app/social-links";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -368,7 +369,7 @@ function MaCartePage() {
       <div className="space-y-6">
         <section className="flex flex-col items-center gap-3">
           <p className="text-sm font-medium text-muted-foreground">Aperçu de votre carte</p>
-          <div className="w-full max-w-[360px]">
+          <div className="w-full max-w-[360px] space-y-3">
             <VirtualCard
               theme={selected}
               businessName={merchant?.name ?? "Mon commerce"}
@@ -376,6 +377,16 @@ function MaCartePage() {
               points={120}
               qrToken="sample-card"
             />
+            {merchant && (
+              <SocialLinksBar
+                links={{
+                  tiktok_url: merchant.tiktok_url,
+                  facebook_url: merchant.facebook_url,
+                  instagram_url: merchant.instagram_url,
+                  website_url: merchant.website_url,
+                }}
+              />
+            )}
           </div>
         </section>
 

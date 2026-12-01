@@ -41,6 +41,10 @@ export interface Merchant {
   address: string | null;
   logo_url: string | null;
   slug: string | null;
+  tiktok_url?: string | null;
+  facebook_url?: string | null;
+  instagram_url?: string | null;
+  website_url?: string | null;
   plan: "starter" | "growth" | "pro";
   status: "active" | "pending" | "suspended";
   subscription_expires_at: string | null;

@@ -28,6 +28,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { VirtualCard, themes } from "@/routes/business.program";
+import { SocialLinksBar } from "@/components/app/social-links";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { type CardType, type VipTier, resetCardPoints } from "@/lib/db/cards";
@@ -58,6 +59,10 @@ interface CardInfo {
   merchant_name: string;
   merchant_category: string | null;
   merchant_logo: string | null;
+  tiktok_url: string | null;
+  facebook_url: string | null;
+  instagram_url: string | null;
+  website_url: string | null;
   theme_id: string;
 
   // Tampons
@@ -97,6 +102,7 @@ function PublicCardPage() {
             profiles!loyalty_cards_customer_id_fkey (full_name),
             merchants!loyalty_cards_merchant_id_fkey (
               id, owner_id, name, category, logo_url,
+              tiktok_url, facebook_url, instagram_url, website_url,
               loyalty_programs (theme_id),
               rewards (id, name, points_cost, active)
             )
@@ -133,6 +139,10 @@ function PublicCardPage() {
           merchant_name: merchant?.name ?? "Commerce",
           merchant_category: merchant?.category ?? null,
           merchant_logo: merchant?.logo_url ?? null,
+          tiktok_url: merchant?.tiktok_url ?? null,
+          facebook_url: merchant?.facebook_url ?? null,
+          instagram_url: merchant?.instagram_url ?? null,
+          website_url: merchant?.website_url ?? null,
           theme_id: data.theme_id || program?.theme_id || "aurora",
 
           // Tampons
@@ -298,7 +308,7 @@ function PublicCardPage() {
         )}
 
         {/* Carte virtuelle interactive */}
-        <div className="w-full">
+        <div className="w-full space-y-3">
           <VirtualCard
             theme={theme}
             businessName={card.merchant_name}
@@ -313,6 +323,14 @@ function PublicCardPage() {
             vipSpent={card.vip_spent}
             qrToken={card.qr_token}
             compact={false}
+          />
+          <SocialLinksBar
+            links={{
+              tiktok_url: card.tiktok_url,
+              facebook_url: card.facebook_url,
+              instagram_url: card.instagram_url,
+              website_url: card.website_url,
+            }}
           />
         </div>
 
