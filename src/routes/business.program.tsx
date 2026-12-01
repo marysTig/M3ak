@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app/page-header";
-import { SocialLinksBar } from "@/components/app/social-links";
+import { SocialLinksBar, type SocialLinksData } from "@/components/app/social-links";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -146,6 +146,7 @@ export function VirtualCard({
   stampReward,
   vipTier = "bronze",
   vipSpent = 0,
+  socialLinks,
 }: {
   theme: (typeof themes)[number];
   businessName: string;
@@ -163,6 +164,7 @@ export function VirtualCard({
   stampReward?: string | null | undefined;
   vipTier?: "bronze" | "silver" | "gold";
   vipSpent?: number;
+  socialLinks?: SocialLinksData;
 }) {
   const initials = getInitials(businessName);
   const isLight = theme.textColor === "#1a1d21";
@@ -175,10 +177,23 @@ export function VirtualCard({
   const currentTier = tierColors[vipTier] || tierColors.bronze;
 
   return (
-    <button
+    <div
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
       className={cn(
-        "relative box-border flex flex-col justify-between w-full cursor-pointer overflow-hidden rounded-2xl text-left transition-all duration-300",
+        "relative box-border flex flex-col justify-between w-full overflow-hidden rounded-2xl text-left transition-all duration-300",
+        onClick ? "cursor-pointer" : "",
         compact ? "min-h-[195px] sm:min-h-[215px] p-3 sm:p-4" : "min-h-[285px] sm:min-h-[320px] p-4 sm:p-6",
         "shadow-[0_4px_20px_rgb(0_0_0/30%),0_12px_40px_rgb(0_0_0/20%)]",
         selected
@@ -298,7 +313,7 @@ export function VirtualCard({
           )}
         </div>
 
-        <div className="text-right shrink-0 flex flex-col items-end justify-end">
+        <div className="text-right shrink-0 flex flex-col items-end justify-end gap-1.5">
           {cardType === "stamps" && stampReward && (
             <div className="max-w-[100px] sm:max-w-[140px] text-right mb-0.5">
               <span
@@ -310,12 +325,19 @@ export function VirtualCard({
               </span>
             </div>
           )}
+          {socialLinks && (
+            <SocialLinksBar
+              links={socialLinks}
+              variant="card"
+              textColor={theme.textColor}
+            />
+          )}
           <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-widest" style={{ color: theme.textColor, opacity: 0.6 }}>
             M3AK
           </p>
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -369,24 +391,24 @@ function MaCartePage() {
       <div className="space-y-6">
         <section className="flex flex-col items-center gap-3">
           <p className="text-sm font-medium text-muted-foreground">Aperçu de votre carte</p>
-          <div className="w-full max-w-[360px] space-y-3">
+          <div className="w-full max-w-[360px]">
             <VirtualCard
               theme={selected}
               businessName={merchant?.name ?? "Mon commerce"}
               {...(merchant?.category ? { category: merchant.category } : {})}
               points={120}
               qrToken="sample-card"
+              socialLinks={
+                merchant
+                  ? {
+                      tiktok_url: merchant.tiktok_url,
+                      facebook_url: merchant.facebook_url,
+                      instagram_url: merchant.instagram_url,
+                      website_url: merchant.website_url,
+                    }
+                  : undefined
+              }
             />
-            {merchant && (
-              <SocialLinksBar
-                links={{
-                  tiktok_url: merchant.tiktok_url,
-                  facebook_url: merchant.facebook_url,
-                  instagram_url: merchant.instagram_url,
-                  website_url: merchant.website_url,
-                }}
-              />
-            )}
           </div>
         </section>
 

@@ -1,4 +1,5 @@
 import { Progress } from "@/components/ui/progress";
+import { SocialLinksBar, type SocialLinksData } from "@/components/app/social-links";
 import { cn } from "@/lib/utils";
 
 export function LoyaltyCard({
@@ -9,6 +10,7 @@ export function LoyaltyCard({
   nextRewardAt,
   accent = "var(--color-primary)",
   initials,
+  socialLinks,
   className,
 }: {
   business: string;
@@ -18,6 +20,7 @@ export function LoyaltyCard({
   nextRewardAt: number;
   accent?: string;
   initials: string;
+  socialLinks?: SocialLinksData;
   className?: string;
 }) {
   const pct = Math.min(100, Math.round((points / Math.max(nextRewardAt, 1)) * 100));
@@ -53,6 +56,13 @@ export function LoyaltyCard({
           </div>
           <Progress value={pct} className="h-2" />
         </div>
+
+        {socialLinks && (
+          <SocialLinksBar
+            links={socialLinks}
+            className="justify-start pt-1"
+          />
+        )}
       </div>
     </div>
   );

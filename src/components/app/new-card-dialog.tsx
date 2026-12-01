@@ -31,6 +31,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { VirtualCard, themes } from "@/routes/business.program";
+import type { SocialLinksData } from "@/components/app/social-links";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -196,6 +197,7 @@ export function NewCardDialog({
   // Thème & Merchant
   const [merchantId, setMerchantId] = useState<string | null>(propMerchantId || null);
   const [merchantName, setMerchantName] = useState(propMerchantName || "Mon commerce");
+  const [merchantSocialLinks, setMerchantSocialLinks] = useState<SocialLinksData | undefined>(undefined);
   const [themeId, setThemeId] = useState("aurora");
   const [loading, setLoading] = useState(false);
   const [created, setCreated] = useState<CreatedData | null>(null);
@@ -210,6 +212,16 @@ export function NewCardDialog({
       getLoyaltyProgram(propMerchantId).then((prog) => {
         if (prog?.theme_id) setThemeId(prog.theme_id);
       });
+      getMyMerchant().then((m) => {
+        if (m) {
+          setMerchantSocialLinks({
+            tiktok_url: m.tiktok_url,
+            facebook_url: m.facebook_url,
+            instagram_url: m.instagram_url,
+            website_url: m.website_url,
+          });
+        }
+      });
       return;
     }
 
@@ -217,6 +229,12 @@ export function NewCardDialog({
       if (m) {
         setMerchantId(m.id);
         setMerchantName(m.name);
+        setMerchantSocialLinks({
+          tiktok_url: m.tiktok_url,
+          facebook_url: m.facebook_url,
+          instagram_url: m.instagram_url,
+          website_url: m.website_url,
+        });
         const prog = await getLoyaltyProgram(m.id);
         if (prog?.theme_id) setThemeId(prog.theme_id);
       }
@@ -923,6 +941,7 @@ export function NewCardDialog({
                   vipTier="bronze"
                   vipSpent={0}
                   qrToken="m3ak-preview"
+                  socialLinks={merchantSocialLinks}
                   compact={false}
                 />
               </div>
@@ -1070,6 +1089,7 @@ export function NewCardDialog({
                   vipTier={created.vipTier}
                   vipSpent={created.vipSpent}
                   qrToken={created.qrToken}
+                  socialLinks={merchantSocialLinks}
                   compact
                 />
               </div>

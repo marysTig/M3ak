@@ -28,6 +28,7 @@ import { NewCardDialog } from "@/components/app/new-card-dialog";
 import { ScanCardDialog } from "@/components/app/scan-card-dialog";
 import { PageHeader } from "@/components/app/page-header";
 import { VirtualCard, themes } from "@/routes/business.program";
+import type { SocialLinksData } from "@/components/app/social-links";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -123,6 +124,7 @@ function formatDate(iso: string) {
 function CustomersPage() {
   const [merchantId, setMerchantId] = useState<string | null>(null);
   const [merchantName, setMerchantName] = useState("");
+  const [merchantSocialLinks, setMerchantSocialLinks] = useState<SocialLinksData | undefined>(undefined);
   const [themeId, setThemeId] = useState("aurora");
   const [customers, setCustomers] = useState<CustomerWithCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -227,6 +229,12 @@ function CustomersPage() {
       if (m) {
         setMerchantId(m.id);
         setMerchantName(m.name);
+        setMerchantSocialLinks({
+          tiktok_url: m.tiktok_url,
+          facebook_url: m.facebook_url,
+          instagram_url: m.instagram_url,
+          website_url: m.website_url,
+        });
         const prog = await getLoyaltyProgram(m.id);
         if (prog?.theme_id) setThemeId(prog.theme_id);
         await reload(m.id);
@@ -752,6 +760,7 @@ function CustomersPage() {
                     vipTier={vipTier}
                     vipSpent={vipSpent}
                     qrToken={selected.card.qr_token}
+                    socialLinks={merchantSocialLinks}
                     compact
                   />
 

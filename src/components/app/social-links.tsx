@@ -101,9 +101,13 @@ const SOCIAL_ITEMS: {
  */
 export function SocialLinksBar({
   links,
+  variant = "default",
+  textColor,
   className,
 }: {
   links: SocialLinksData;
+  variant?: "default" | "card";
+  textColor?: string;
   className?: string;
 }) {
   const activeItems = SOCIAL_ITEMS.map((item) => ({
@@ -113,10 +117,41 @@ export function SocialLinksBar({
 
   if (activeItems.length === 0) return null;
 
+  const isLightText = textColor !== "#1a1d21";
+
   return (
-    <div className={cn("flex flex-wrap items-center justify-center gap-2.5", className)}>
+    <div
+      className={cn(
+        "flex flex-wrap items-center",
+        variant === "card" ? "justify-end gap-1.5" : "justify-center gap-2.5",
+        className
+      )}
+    >
       {activeItems.map((item) => {
         const Icon = item.icon;
+        if (variant === "card") {
+          return (
+            <a
+              key={item.platform}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={item.label}
+              title={item.label}
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex size-7 sm:size-8 items-center justify-center rounded-lg transition-transform duration-150 hover:scale-110 active:scale-95"
+              style={{
+                background: isLightText ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.08)",
+                border: isLightText ? "1px solid rgba(255,255,255,0.25)" : "1px solid rgba(0,0,0,0.14)",
+                color: textColor || "#ffffff",
+                backdropFilter: "blur(6px)",
+              }}
+            >
+              <Icon className="size-3.5 sm:size-4" />
+            </a>
+          );
+        }
+
         return (
           <a
             key={item.platform}

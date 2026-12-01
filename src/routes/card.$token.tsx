@@ -28,7 +28,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { VirtualCard, themes } from "@/routes/business.program";
-import { SocialLinksBar } from "@/components/app/social-links";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { type CardType, type VipTier, resetCardPoints } from "@/lib/db/cards";
@@ -308,7 +307,7 @@ function PublicCardPage() {
         )}
 
         {/* Carte virtuelle interactive */}
-        <div className="w-full space-y-3">
+        <div className="w-full">
           <VirtualCard
             theme={theme}
             businessName={card.merchant_name}
@@ -323,9 +322,7 @@ function PublicCardPage() {
             vipSpent={card.vip_spent}
             qrToken={card.qr_token}
             compact={false}
-          />
-          <SocialLinksBar
-            links={{
+            socialLinks={{
               tiktok_url: card.tiktok_url,
               facebook_url: card.facebook_url,
               instagram_url: card.instagram_url,

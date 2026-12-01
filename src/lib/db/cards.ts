@@ -155,7 +155,8 @@ export async function getMyCards() {
     .select(`
       *,
       merchants!loyalty_cards_merchant_id_fkey (
-        id, name, category, logo_url, slug
+        id, name, category, logo_url, slug,
+        tiktok_url, facebook_url, instagram_url, website_url
       ),
       rewards!rewards_merchant_id_fkey (
         id, name, points_cost, active

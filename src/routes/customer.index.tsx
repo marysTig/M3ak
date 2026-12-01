@@ -26,7 +26,16 @@ export const Route = createFileRoute("/customer/")({
 interface CardData {
   id: string;
   points: number;
-  merchants: { id: string; name: string; category: string | null; logo_url: string | null } | null;
+  merchants: {
+    id: string;
+    name: string;
+    category: string | null;
+    logo_url: string | null;
+    tiktok_url?: string | null;
+    facebook_url?: string | null;
+    instagram_url?: string | null;
+    website_url?: string | null;
+  } | null;
 }
 
 function CustomerHome() {
@@ -128,6 +137,16 @@ function CustomerHome() {
                   nextRewardAt={100}
                   accent="var(--color-chart-1)"
                   initials={initials}
+                  socialLinks={
+                    merchant
+                      ? {
+                          tiktok_url: merchant.tiktok_url,
+                          facebook_url: merchant.facebook_url,
+                          instagram_url: merchant.instagram_url,
+                          website_url: merchant.website_url,
+                        }
+                      : undefined
+                  }
                 />
               );
             })}
