@@ -5,10 +5,11 @@
  * Déclenche onScan(token) quand un QR valide est détecté.
  * Affiche une interface de secours (saisie manuelle) si la caméra est refusée.
  */
-import { Html5QrcodeScanner, Html5QrcodeScanType } from "html5-qrcode";
+import { Html5QrcodeScanner, Html5QrcodeScanType, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { Camera, CameraOff, Keyboard } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { extractToken } from "@/components/app/scan-card-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +27,10 @@ export function QrScanner({ onScan, onError }: QrScannerProps) {
   const [manualToken, setManualToken] = useState("");
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
   const hasScanned = useRef(false);
+  const onScanRef = useRef(onScan);
+  const onErrorRef = useRef(onError);
+  onScanRef.current = onScan;
+  onErrorRef.current = onError;
 
   useEffect(() => {
     if (mode !== "camera") return;
@@ -35,9 +40,17 @@ export function QrScanner({ onScan, onError }: QrScannerProps) {
     const scanner = new Html5QrcodeScanner(
       SCANNER_ID,
       {
-        fps: 10,
-        qrbox: { width: 250, height: 250 },
+        fps: 15,
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+          const size = Math.max(180, Math.floor(minEdge * 0.78));
+          return { width: size, height: size };
+        },
         supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA],
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        experimentalFeatures: {
+          useBarCodeDetectorIfSupported: true,
+        },
         showTorchButtonIfSupported: true,
         showZoomSliderIfSupported: true,
         defaultZoomValueIfSupported: 1,
@@ -49,7 +62,7 @@ export function QrScanner({ onScan, onError }: QrScannerProps) {
       (decodedText) => {
         if (hasScanned.current) return;
         hasScanned.current = true;
-        onScan(decodedText.trim());
+        onScanRef.current(extractToken(decodedText));
         scanner.clear().catch(() => undefined);
       },
       (errorMessage) => {
@@ -59,7 +72,7 @@ export function QrScanner({ onScan, onError }: QrScannerProps) {
         // Erreur caméra réelle
         if (errorMessage?.includes("NotAllowedError") || errorMessage?.includes("Permission")) {
           setCameraError(true);
-          onError?.("Accès caméra refusé. Utilisez la saisie manuelle.");
+          onErrorRef.current?.("Accès caméra refusé. Utilisez la saisie manuelle.");
         }
       },
     );
@@ -70,11 +83,11 @@ export function QrScanner({ onScan, onError }: QrScannerProps) {
       scanner.clear().catch(() => undefined);
       scannerRef.current = null;
     };
-  }, [mode, onScan, onError]);
+  }, [mode]);
 
   function handleManualSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const token = manualToken.trim();
+    const token = extractToken(manualToken);
     if (!token) return;
     onScan(token);
   }

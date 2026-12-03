@@ -8,7 +8,7 @@
  * - Déclenche immédiatement l'affichage de la fiche client
  * - Mode secours : saisie/recherche manuelle (téléphone, nom ou token)
  */
-import { Html5Qrcode } from "html5-qrcode";
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import {
   AlertTriangle,
   Camera,
@@ -139,32 +139,58 @@ export function ScanCardDialog({
     }
 
     let isMounted = true;
-    let scannerInstance: Html5Qrcode | null = null;
 
     const timer = setTimeout(async () => {
+      await stopScanner();
       const el = document.getElementById(READER_ELEMENT_ID);
       if (!el || !isMounted) return;
 
       try {
-        scannerInstance = new Html5Qrcode(READER_ELEMENT_ID);
+        const scannerInstance = new Html5Qrcode(READER_ELEMENT_ID, {
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+          experimentalFeatures: {
+            useBarCodeDetectorIfSupported: true,
+          },
+          verbose: false,
+        });
         scannerRef.current = scannerInstance;
 
-        await scannerInstance.start(
-          { facingMode: "environment" },
-          {
-            fps: 10,
-            qrbox: { width: 230, height: 230 },
-            aspectRatio: 1.0,
-          },
-          (decodedText) => {
-            if (!isProcessingRef.current && isMounted) {
-              handleScanSuccess(decodedText);
-            }
-          },
-          () => {
-            // Frame ignorée lors de la recherche
+        const scanConfig = {
+          fps: 15,
+          disableFlip: false,
+        };
+
+        const onDecode = (decodedText: string) => {
+          if (!isProcessingRef.current && isMounted) {
+            handleScanSuccess(decodedText);
           }
-        );
+        };
+        const onFrameError = () => {
+          // Frame ignorée lors de la recherche
+        };
+
+        try {
+          await scannerInstance.start(
+            { facingMode: "environment" },
+            scanConfig,
+            onDecode,
+            onFrameError
+          );
+        } catch (primaryErr: any) {
+          const primaryMsg = String(primaryErr?.message || primaryErr || "");
+          if (primaryMsg.includes("NotAllowedError") || primaryMsg.includes("Permission")) {
+            throw primaryErr;
+          }
+          // Fallback : sélectionner la première caméra disponible (ex: webcam desktop ou appareil sans facingMode)
+          const cameras = await Html5Qrcode.getCameras();
+          if (!cameras || cameras.length === 0) {
+            throw primaryErr;
+          }
+          const backCam =
+            cameras.find((c) => /back|rear|environment|arrière/i.test(c.label)) ??
+            cameras[cameras.length - 1]!;
+          await scannerInstance.start(backCam.id, scanConfig, onDecode, onFrameError);
+        }
 
         if (isMounted) {
           setCameraActive(true);
@@ -182,7 +208,7 @@ export function ScanCardDialog({
           setCameraError("Impossible d'activer la caméra. Utilisez la saisie manuelle ci-dessous.");
         }
       }
-    }, 200);
+    }, 250);
 
     return () => {
       isMounted = false;
@@ -437,7 +463,10 @@ export function ScanCardDialog({
           <div className="relative mt-2 flex flex-col items-center">
             {/* Zone caméra avec viewport stylisé */}
             <div className="relative aspect-square w-full max-w-[320px] overflow-hidden rounded-2xl bg-black border border-border/60 shadow-inner flex items-center justify-center">
-              <div id={READER_ELEMENT_ID} className="size-full overflow-hidden" />
+              <div
+                id={READER_ELEMENT_ID}
+                className="size-full overflow-hidden [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+              />
 
               {/* Viseur HUD overlay */}
               {cameraActive && !cameraError && (
