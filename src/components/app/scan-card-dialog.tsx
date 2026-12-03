@@ -8,7 +8,7 @@
  * - Déclenche immédiatement l'affichage de la fiche client
  * - Mode secours : saisie/recherche manuelle (téléphone, nom ou token)
  */
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
+import { startCameraQrScanner, type CameraQrController } from "@/lib/qr-decode-loop";
 import {
   AlertTriangle,
   Camera,
@@ -43,8 +43,6 @@ interface ScanCardDialogProps {
   customers: CustomerWithCard[];
   onCustomerFound: (customer: CustomerWithCard) => void;
 }
-
-const READER_ELEMENT_ID = "m3ak-qr-reader-viewport";
 
 export function extractToken(scannedText: string): string {
   const trimmed = scannedText.trim();
@@ -113,7 +111,8 @@ export function ScanCardDialog({
   const [successCustomer, setSuccessCustomer] = useState<CustomerWithCard | null>(null);
   const [manualInput, setManualInput] = useState("");
 
-  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const controllerRef = useRef<CameraQrController | null>(null);
   const isProcessingRef = useRef(false);
 
   // Réinitialisation lors de l'ouverture
@@ -141,74 +140,43 @@ export function ScanCardDialog({
     let isMounted = true;
 
     const timer = setTimeout(async () => {
-      await stopScanner();
-      const el = document.getElementById(READER_ELEMENT_ID);
-      if (!el || !isMounted) return;
+      stopScanner();
+      const videoEl = videoRef.current;
+      if (!videoEl || !isMounted) return;
 
-      try {
-        const scannerInstance = new Html5Qrcode(READER_ELEMENT_ID, {
-          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-          experimentalFeatures: {
-            useBarCodeDetectorIfSupported: true,
-          },
-          verbose: false,
-        });
-        scannerRef.current = scannerInstance;
-
-        const scanConfig = {
-          fps: 15,
-          disableFlip: false,
-        };
-
-        const onDecode = (decodedText: string) => {
+      const controller = await startCameraQrScanner({
+        videoEl,
+        onReady: () => {
+          if (isMounted) {
+            setCameraActive(true);
+            setCameraError(null);
+          }
+        },
+        onDecode: (decodedText) => {
           if (!isProcessingRef.current && isMounted) {
             handleScanSuccess(decodedText);
           }
-        };
-        const onFrameError = () => {
-          // Frame ignorée lors de la recherche
-        };
-
-        try {
-          await scannerInstance.start(
-            { facingMode: "environment" },
-            scanConfig,
-            onDecode,
-            onFrameError
-          );
-        } catch (primaryErr: any) {
-          const primaryMsg = String(primaryErr?.message || primaryErr || "");
-          if (primaryMsg.includes("NotAllowedError") || primaryMsg.includes("Permission")) {
-            throw primaryErr;
+        },
+        onError: (err: any) => {
+          if (!isMounted) return;
+          setCameraActive(false);
+          const msg = String(err?.name || err?.message || err || "");
+          if (msg.includes("NotAllowed") || msg.includes("Permission")) {
+            setCameraError("Accès caméra refusé. Autorisez l'accès dans votre navigateur ou utilisez la recherche manuelle.");
+          } else if (msg.includes("NotFound") || msg.includes("DevicesNotFound")) {
+            setCameraError("Aucune caméra détectée sur cet appareil.");
+          } else {
+            setCameraError("Impossible d'activer la caméra. Utilisez la saisie manuelle ci-dessous.");
           }
-          // Fallback : sélectionner la première caméra disponible (ex: webcam desktop ou appareil sans facingMode)
-          const cameras = await Html5Qrcode.getCameras();
-          if (!cameras || cameras.length === 0) {
-            throw primaryErr;
-          }
-          const backCam =
-            cameras.find((c) => /back|rear|environment|arrière/i.test(c.label)) ??
-            cameras[cameras.length - 1]!;
-          await scannerInstance.start(backCam.id, scanConfig, onDecode, onFrameError);
-        }
+        },
+      });
 
-        if (isMounted) {
-          setCameraActive(true);
-          setCameraError(null);
-        }
-      } catch (err: any) {
-        if (!isMounted) return;
-        setCameraActive(false);
-        const msg = String(err?.message || err || "");
-        if (msg.includes("NotAllowedError") || msg.includes("Permission")) {
-          setCameraError("Accès caméra refusé. Autorisez l'accès dans votre navigateur ou utilisez la recherche manuelle.");
-        } else if (msg.includes("NotFoundError") || msg.includes("DevicesNotFoundError")) {
-          setCameraError("Aucune caméra détectée sur cet appareil.");
-        } else {
-          setCameraError("Impossible d'activer la caméra. Utilisez la saisie manuelle ci-dessous.");
-        }
+      if (!isMounted) {
+        controller.stop();
+      } else {
+        controllerRef.current = controller;
       }
-    }, 250);
+    }, 150);
 
     return () => {
       isMounted = false;
@@ -217,20 +185,14 @@ export function ScanCardDialog({
     };
   }, [open, mode]);
 
-  async function stopScanner() {
-    if (scannerRef.current) {
+  function stopScanner() {
+    if (controllerRef.current) {
       try {
-        if (scannerRef.current.isScanning) {
-          await scannerRef.current.stop();
-        }
-        scannerRef.current.clear();
-      } catch {
-        // Ignorer les erreurs d'arrêt
-      } finally {
-        scannerRef.current = null;
-        setCameraActive(false);
-      }
+        controllerRef.current.stop();
+      } catch {}
+      controllerRef.current = null;
     }
+    setCameraActive(false);
   }
 
   // Traitement d'un scan ou d'une saisie manuelle
@@ -241,11 +203,7 @@ export function ScanCardDialog({
     setErrorMessage(null);
 
     // Pause de la caméra pendant la vérification
-    if (scannerRef.current?.isScanning) {
-      try {
-        scannerRef.current.pause(true);
-      } catch {}
-    }
+    controllerRef.current?.pause();
 
     const token = extractToken(rawDecoded);
 
@@ -301,10 +259,8 @@ export function ScanCardDialog({
     setTimeout(() => {
       isProcessingRef.current = false;
       setErrorMessage(null);
-      if (scannerRef.current && mode === "camera") {
-        try {
-          scannerRef.current.resume();
-        } catch {}
+      if (mode === "camera") {
+        controllerRef.current?.resume();
       }
     }, 2800);
   }
@@ -463,9 +419,12 @@ export function ScanCardDialog({
           <div className="relative mt-2 flex flex-col items-center">
             {/* Zone caméra avec viewport stylisé */}
             <div className="relative aspect-square w-full max-w-[320px] overflow-hidden rounded-2xl bg-black border border-border/60 shadow-inner flex items-center justify-center">
-              <div
-                id={READER_ELEMENT_ID}
-                className="size-full overflow-hidden [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                className="size-full object-cover"
               />
 
               {/* Viseur HUD overlay */}

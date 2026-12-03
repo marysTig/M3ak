@@ -1,31 +1,32 @@
 /**
  * qr-scanner.tsx
  *
- * Composant de scan QR réel utilisant html5-qrcode.
+ * Composant de scan QR réel compatible iPhone (iOS Safari), Android et Desktop.
+ * Utilise le flux caméra natif + BarcodeDetector (si dispo) ou jsQR.
  * Déclenche onScan(token) quand un QR valide est détecté.
- * Affiche une interface de secours (saisie manuelle) si la caméra est refusée.
  */
-import { Html5QrcodeScanner, Html5QrcodeScanType, Html5QrcodeSupportedFormats } from "html5-qrcode";
-import { Camera, CameraOff, Keyboard } from "lucide-react";
+import { Camera, CameraOff, Keyboard, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { extractToken } from "@/components/app/scan-card-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { startCameraQrScanner, type CameraQrController } from "@/lib/qr-decode-loop";
 
 interface QrScannerProps {
   onScan: (token: string) => void;
   onError?: (err: string) => void;
 }
 
-const SCANNER_ID = "m3ak-qr-scanner-region";
-
 export function QrScanner({ onScan, onError }: QrScannerProps) {
   const [mode, setMode] = useState<"camera" | "manual">("camera");
+  const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [manualToken, setManualToken] = useState("");
-  const scannerRef = useRef<Html5QrcodeScanner | null>(null);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const controllerRef = useRef<CameraQrController | null>(null);
   const hasScanned = useRef(false);
   const onScanRef = useRef(onScan);
   const onErrorRef = useRef(onError);
@@ -33,55 +34,58 @@ export function QrScanner({ onScan, onError }: QrScannerProps) {
   onErrorRef.current = onError;
 
   useEffect(() => {
-    if (mode !== "camera") return;
+    if (mode !== "camera") {
+      controllerRef.current?.stop();
+      controllerRef.current = null;
+      setCameraReady(false);
+      return;
+    }
 
+    let isMounted = true;
     hasScanned.current = false;
+    setCameraReady(false);
 
-    const scanner = new Html5QrcodeScanner(
-      SCANNER_ID,
-      {
-        fps: 15,
-        qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-          const size = Math.max(180, Math.floor(minEdge * 0.78));
-          return { width: size, height: size };
-        },
-        supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA],
-        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-        experimentalFeatures: {
-          useBarCodeDetectorIfSupported: true,
-        },
-        showTorchButtonIfSupported: true,
-        showZoomSliderIfSupported: true,
-        defaultZoomValueIfSupported: 1,
-      },
-      false,
-    );
+    const timer = setTimeout(async () => {
+      const videoEl = videoRef.current;
+      if (!videoEl || !isMounted) return;
 
-    scanner.render(
-      (decodedText) => {
-        if (hasScanned.current) return;
-        hasScanned.current = true;
-        onScanRef.current(extractToken(decodedText));
-        scanner.clear().catch(() => undefined);
-      },
-      (errorMessage) => {
-        // Ignorer les erreurs de scan continue (aucun QR détecté)
-        if (errorMessage?.includes("No MultiFormat Readers")) return;
-        if (errorMessage?.includes("NotFoundException")) return;
-        // Erreur caméra réelle
-        if (errorMessage?.includes("NotAllowedError") || errorMessage?.includes("Permission")) {
+      const controller = await startCameraQrScanner({
+        videoEl,
+        onReady: () => {
+          if (isMounted) {
+            setCameraReady(true);
+            setCameraError(false);
+          }
+        },
+        onDecode: (decodedText) => {
+          if (hasScanned.current || !isMounted) return;
+          hasScanned.current = true;
+          controllerRef.current?.stop();
+          controllerRef.current = null;
+          onScanRef.current(extractToken(decodedText));
+        },
+        onError: (err: any) => {
+          if (!isMounted) return;
+          const msg = String(err?.name || err?.message || err || "");
           setCameraError(true);
-          onErrorRef.current?.("Accès caméra refusé. Utilisez la saisie manuelle.");
-        }
-      },
-    );
+          if (msg.includes("NotAllowed") || msg.includes("Permission")) {
+            onErrorRef.current?.("Accès caméra refusé. Utilisez la saisie manuelle.");
+          }
+        },
+      });
 
-    scannerRef.current = scanner;
+      if (!isMounted) {
+        controller.stop();
+      } else {
+        controllerRef.current = controller;
+      }
+    }, 150);
 
     return () => {
-      scanner.clear().catch(() => undefined);
-      scannerRef.current = null;
+      isMounted = false;
+      clearTimeout(timer);
+      controllerRef.current?.stop();
+      controllerRef.current = null;
     };
   }, [mode]);
 
@@ -137,11 +141,21 @@ export function QrScanner({ onScan, onError }: QrScannerProps) {
 
   return (
     <div className="space-y-4">
-      <div
-        id={SCANNER_ID}
-        className="overflow-hidden rounded-xl border border-border"
-        style={{ minHeight: 300 }}
-      />
+      <div className="relative overflow-hidden rounded-xl border border-border bg-black aspect-square max-h-[320px] w-full mx-auto flex items-center justify-center">
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          autoPlay
+          className="size-full object-cover"
+        />
+        {!cameraReady && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 text-xs text-muted-foreground">
+            <Loader2 className="size-6 animate-spin text-primary" />
+            Activation de la caméra...
+          </div>
+        )}
+      </div>
       <Button variant="ghost" className="w-full" onClick={() => setMode("manual")}>
         <Keyboard className="size-4" />
         Saisir le token manuellement
