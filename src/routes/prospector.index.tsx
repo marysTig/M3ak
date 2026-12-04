@@ -20,6 +20,7 @@ import { StatCard } from "@/components/app/stat-card";
 import { HierarchicalProspectsTable } from "@/components/prospection/hierarchical-prospects-table";
 import { Button } from "@/components/ui/button";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
+import { useI18n } from "@/i18n";
 import { getProspects, updateProspectNotes, updateProspectStatus } from "@/lib/db/prospects";
 import type { Prospect, ProspectStatus } from "@/lib/types/prospection";
 
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/prospector/")({
 });
 
 function ProspectorDashboardPage() {
+  const { t } = useI18n();
   const { profile } = useAuthGuard("prospector");
   const [prospects, setProspects] = useState<Prospect[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,7 +71,7 @@ function ProspectorDashboardPage() {
       await updateProspectStatus(prospectId, newStatus, profile?.id);
     } catch (err: any) {
       console.error("Erreur modification statut :", err);
-      alert(`Erreur : ${err?.message || "Impossible de modifier le statut."}`);
+      alert(t("prospector.statusError", { msg: err?.message || t("prospector.statusUpdateFailed") }));
       loadMyProspects();
     }
   };
@@ -83,7 +85,7 @@ function ProspectorDashboardPage() {
       await updateProspectNotes(prospectId, notes, profile?.id);
     } catch (err: any) {
       console.error("Erreur modification note :", err);
-      alert(`Erreur : ${err?.message || "Impossible d'enregistrer la note."}`);
+      alert(t("prospector.statusError", { msg: err?.message || t("prospector.notesUpdateFailed") }));
       loadMyProspects();
     }
   };
@@ -99,8 +101,8 @@ function ProspectorDashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title={`Bienvenue, ${profile?.full_name || "Commercial"}`}
-        subtitle="Retrouvez l'ensemble des commerces qui vous sont attribués. Mettez à jour vos statuts de contact et suivez la validation finale par l'administration."
+        title={t("prospector.welcomeTitle", { name: profile?.full_name || t("prospector.defaultName") })}
+        subtitle={t("prospector.subtitle")}
         actions={
           <Button
             variant="outline"
@@ -110,7 +112,7 @@ function ProspectorDashboardPage() {
             className="gap-2"
           >
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
-            Actualiser
+            {t("common.refresh")}
           </Button>
         }
       />
@@ -118,63 +120,63 @@ function ProspectorDashboardPage() {
       {/* KPI Mobile : Compact 3 colonnes pour tenir dans 1 seul écran */}
       <div className="grid grid-cols-3 gap-1.5 sm:hidden">
         <div className="rounded-xl border border-border/70 bg-surface/80 p-2 text-center">
-          <div className="text-[10px] text-muted-foreground truncate">Total</div>
-          <div className="text-base font-extrabold text-foreground">{totalAttributed}</div>
+          <div className="text-[10px] text-muted-foreground truncate">{t("prospector.totalShort")}</div>
+          <div className="text-base font-extrabold text-foreground" dir="ltr">{totalAttributed}</div>
         </div>
         <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2 text-center">
-          <div className="text-[10px] text-amber-700 dark:text-amber-300 font-medium truncate">À rappeler</div>
-          <div className="text-base font-extrabold text-amber-600">{toCallbackCount}</div>
+          <div className="text-[10px] text-amber-700 dark:text-amber-300 font-medium truncate">{t("prospector.toCallback")}</div>
+          <div className="text-base font-extrabold text-amber-600" dir="ltr">{toCallbackCount}</div>
         </div>
         <div className="rounded-xl border border-purple-500/20 bg-purple-500/10 p-2 text-center">
-          <div className="text-[10px] text-purple-700 dark:text-purple-300 font-medium truncate">Essais 7j</div>
-          <div className="text-base font-extrabold text-purple-600">{freeTrialCount}</div>
+          <div className="text-[10px] text-purple-700 dark:text-purple-300 font-medium truncate">{t("prospector.trials7d")}</div>
+          <div className="text-base font-extrabold text-purple-600" dir="ltr">{freeTrialCount}</div>
         </div>
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-2 text-center ring-1 ring-emerald-500/30 shadow-xs">
-          <div className="text-[10px] text-emerald-800 dark:text-emerald-200 font-bold truncate">Clients Payés</div>
-          <div className="text-base font-black text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1">
+          <div className="text-[10px] text-emerald-800 dark:text-emerald-200 font-bold truncate">{t("prospector.paidClients")}</div>
+          <div className="text-base font-black text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1" dir="ltr">
             <CheckCircle2 className="size-3.5 text-emerald-600" />
             {paidCount}
           </div>
         </div>
         <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-2 text-center">
-          <div className="text-[10px] text-rose-700 dark:text-rose-300 font-medium truncate">Refusés</div>
-          <div className="text-base font-extrabold text-rose-600">{rejectedCount}</div>
+          <div className="text-[10px] text-rose-700 dark:text-rose-300 font-medium truncate">{t("prospector.rejected")}</div>
+          <div className="text-base font-extrabold text-rose-600" dir="ltr">{rejectedCount}</div>
         </div>
         <div className="rounded-xl border border-slate-500/20 bg-slate-500/10 p-2 text-center">
-          <div className="text-[10px] text-muted-foreground truncate">Non payés</div>
-          <div className="text-base font-extrabold text-slate-700 dark:text-slate-300">{unpaidCount}</div>
+          <div className="text-[10px] text-muted-foreground truncate">{t("prospector.unpaid")}</div>
+          <div className="text-base font-extrabold text-slate-700 dark:text-slate-300" dir="ltr">{unpaidCount}</div>
         </div>
       </div>
 
       {/* Cartes KPI pour grand écran */}
       <div className="hidden sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard
-          label="Total attribués"
+          label={t("prospector.totalAssigned")}
           value={totalAttributed.toString()}
           icon={Building2}
         />
         <StatCard
-          label="À rappeler"
+          label={t("prospector.toCallback")}
           value={toCallbackCount.toString()}
           icon={Clock}
         />
         <StatCard
-          label="Essais gratuits"
+          label={t("prospector.freeTrials")}
           value={freeTrialCount.toString()}
           icon={Gift}
         />
         <StatCard
-          label="Refusés"
+          label={t("prospector.rejected")}
           value={rejectedCount.toString()}
           icon={XCircle}
         />
         <StatCard
-          label="Clients payés"
+          label={t("prospector.paidClients")}
           value={paidCount.toString()}
           icon={CheckCircle2}
         />
         <StatCard
-          label="Non payés"
+          label={t("prospector.unpaid")}
           value={unpaidCount.toString()}
           icon={AlertCircle}
         />
@@ -185,10 +187,14 @@ function ProspectorDashboardPage() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-lg text-slate-900 dark:text-slate-100">
-              Mes Listes de Commerces Attribués
+              {t("prospector.myListsTitle")}
             </h3>
             <p className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
-              Organisées par Wilaya et Commune. Vous pouvez modifier la colonne <strong className="text-slate-900 dark:text-slate-100 font-bold">Statut</strong>. La colonne <strong className="text-slate-900 dark:text-slate-100 font-bold">Finale</strong> est gérée par l'administration.
+              {t("prospector.myListsDescPrefix")}{" "}
+              <strong className="text-slate-900 dark:text-slate-100 font-bold">{t("prospector.statusCol")}</strong>.{" "}
+              {t("prospector.myListsDescMiddle")}{" "}
+              <strong className="text-slate-900 dark:text-slate-100 font-bold">{t("prospector.finaleCol")}</strong>{" "}
+              {t("prospector.myListsDescSuffix")}
             </p>
           </div>
         </div>
@@ -197,7 +203,7 @@ function ProspectorDashboardPage() {
           <div className="flex h-48 items-center justify-center rounded-2xl border border-border bg-surface/50">
             <div className="flex items-center gap-2 text-muted text-sm">
               <RefreshCw className="size-5 animate-spin" />
-              Chargement de vos listes...
+              {t("prospector.loadingLists")}
             </div>
           </div>
         ) : (

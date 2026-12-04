@@ -59,6 +59,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
+import { useI18n } from "@/i18n";
 import { ALGERIA_WILAYAS } from "@/lib/constants/algeria-wilayas";
 import {
   assignManagerProspectsToProspector,
@@ -107,6 +108,7 @@ function cleanUsername(raw: string): string {
 }
 
 function ResponsableDashboardPage() {
+  const { t } = useI18n();
   const { profile } = useAuthGuard("responsable");
   const [activeTab, setActiveTab] = useState("prospects");
 
@@ -169,7 +171,7 @@ function ResponsableDashboardPage() {
       setProspects(managedProspects);
     } catch (err) {
       console.error(err);
-      toast.error("Erreur de chargement des données.");
+      toast.error(t("responsable.loadError"));
     } finally {
       setLoading(false);
     }
@@ -238,7 +240,7 @@ function ResponsableDashboardPage() {
   const handleSelectByQuantity = () => {
     const qty = parseInt(quantityInput, 10);
     if (isNaN(qty) || qty <= 0) {
-      toast.error("Veuillez saisir un nombre valide supérieur à 0.");
+      toast.error(t("responsable.invalidQty"));
       return;
     }
 
@@ -248,15 +250,13 @@ function ResponsableDashboardPage() {
     const pool       = [...unassigned, ...assigned]; // non-répartis d'abord
 
     if (qty > pool.length) {
-      toast.error(
-        `Seulement ${pool.length} commerçant(s) disponible(s) dans la vue actuelle. Ajustez le filtre ou saisissez un nombre inférieur.`
-      );
+      toast.error(t("responsable.qtyExceedsPool", { count: pool.length }));
       return;
     }
 
     const selected = pool.slice(0, qty).map((p) => p.id);
     setSelectedProspectIds(selected);
-    toast.success(`${selected.length} commerçant(s) sélectionné(s) automatiquement.`);
+    toast.success(t("responsable.qtySelected", { count: selected.length }));
     setQuantityInput("");
   };
 
@@ -269,14 +269,14 @@ function ResponsableDashboardPage() {
       const res = await assignManagerProspectsToProspector(selectedProspectIds, targetId, profile.id);
 
       if (!res.success) {
-        toast.error(res.error || "Erreur lors de l'attribution des prospects.");
+        toast.error(res.error || t("responsable.assignError"));
         return;
       }
 
       toast.success(
         targetId
-          ? `${res.count || selectedProspectIds.length} commerce(s) attribué(s) au prospecteur avec succès.`
-          : `${res.count || selectedProspectIds.length} commerce(s) retiré(s) de l'affectation.`
+          ? t("responsable.assignedSuccess", { count: res.count || selectedProspectIds.length })
+          : t("responsable.unassignedSuccess", { count: res.count || selectedProspectIds.length })
       );
 
       setSelectedProspectIds([]);
@@ -284,7 +284,7 @@ function ResponsableDashboardPage() {
       setTargetProspectorForAssign("");
       await loadAllData();
     } catch (err: any) {
-      toast.error("Erreur lors de l'attribution : " + err.message);
+      toast.error(t("responsable.assignError") + " " + err.message);
     } finally {
       setIsAssigning(false);
     }
@@ -296,7 +296,7 @@ function ResponsableDashboardPage() {
     if (!profile?.id) return;
 
     if (!newName.trim() || !newUsername.trim() || !newPassword || !newPhone.trim()) {
-      toast.error("Veuillez remplir tous les champs obligatoires.");
+      toast.error(t("responsable.fillRequired"));
       return;
     }
 
@@ -314,7 +314,7 @@ function ResponsableDashboardPage() {
       });
 
       if (!res.success) {
-        toast.error(res.error || "Impossible de créer le prospecteur.");
+        toast.error(res.error || t("responsable.createFailed"));
         return;
       }
 
@@ -324,7 +324,7 @@ function ResponsableDashboardPage() {
         password: newPassword,
       });
 
-      toast.success("Prospecteur ajouté à votre équipe avec succès !");
+      toast.success(t("responsable.prospectorCreatedToast"));
       loadAllData();
 
       // Reset
@@ -335,7 +335,7 @@ function ResponsableDashboardPage() {
       setNewNotes("");
       setNewPassword(generateSecurePassword());
     } catch (err: any) {
-      toast.error("Erreur : " + err.message);
+      toast.error(t("prospector.statusError", { msg: err.message }));
     } finally {
       setIsSubmitting(false);
     }
@@ -348,14 +348,14 @@ function ResponsableDashboardPage() {
       await updateProspectorStatus(member.id, nextStatus);
       toast.success(
         nextStatus === "active"
-          ? `Compte de ${member.full_name} réactivé.`
-          : `Compte de ${member.full_name} suspendu.`
+          ? t("responsable.memberReactivated", { name: member.full_name })
+          : t("responsable.memberSuspended", { name: member.full_name })
       );
       setTeamMembers((prev) =>
         prev.map((m) => (m.id === member.id ? { ...m, status: nextStatus } : m))
       );
     } catch (err: any) {
-      toast.error("Erreur : " + err.message);
+      toast.error(t("prospector.statusError", { msg: err.message }));
     }
   };
 
@@ -366,13 +366,13 @@ function ResponsableDashboardPage() {
     try {
       const res = await resetProspectorPassword(resetModalUser.username, resetNewPass);
       if (res.success) {
-        toast.success(`Mot de passe réinitialisé pour @${resetModalUser.username}`);
+        toast.success(t("responsable.passwordResetSuccess", { username: resetModalUser.username }));
         setResetModalUser(null);
       } else {
-        toast.error("Erreur : " + (res.error || "Échec"));
+        toast.error(t("prospector.statusError", { msg: res.error || t("errors.unexpectedError") }));
       }
     } catch (err: any) {
-      toast.error("Erreur : " + err.message);
+      toast.error(t("prospector.statusError", { msg: err.message }));
     } finally {
       setIsResetting(false);
     }
@@ -397,11 +397,11 @@ function ResponsableDashboardPage() {
 
       if (error) throw new Error(error.message);
 
-      toast.success("Informations du prospecteur mises à jour.");
+      toast.success(t("responsable.memberUpdated"));
       setEditModalUser(null);
       loadAllData();
     } catch (err: any) {
-      toast.error("Erreur : " + err.message);
+      toast.error(t("prospector.statusError", { msg: err.message }));
     } finally {
       setIsEditing(false);
     }
@@ -414,10 +414,10 @@ function ResponsableDashboardPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Briefcase className="size-6 text-primary" />
-            Tableau de Bord Responsable
+            {t("responsable.title")}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Gérez votre équipe commerciale, créez des prospecteurs et répartissez vos listes de prospects.
+            {t("responsable.subtitle")}
           </p>
         </div>
 
@@ -430,7 +430,7 @@ function ResponsableDashboardPage() {
             className="gap-2 text-xs h-9"
           >
             <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
-            Actualiser
+            {t("common.refresh")}
           </Button>
           <Button
             size="sm"
@@ -438,7 +438,7 @@ function ResponsableDashboardPage() {
             className="gap-2 text-xs h-9"
           >
             <UserPlus className="size-4" />
-            Recruter un prospecteur
+            {t("responsable.recruitBtn")}
           </Button>
         </div>
       </div>
@@ -446,55 +446,55 @@ function ResponsableDashboardPage() {
       {/* Cartes KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard
-          label="Membres de mon équipe"
+          label={t("responsable.kpiTeamMembers")}
           value={teamMembers.length.toString()}
-          helperText={`${teamMembers.filter((m) => m.status === "active").length} actifs`}
+          helperText={t("responsable.kpiActiveMembers", { count: teamMembers.filter((m) => m.status === "active").length })}
           icon={Users}
         />
         <StatCard
-          label="Prospects confiés"
+          label={t("responsable.kpiAssignedProspects")}
           value={prospects.length.toString()}
-          helperText="Attribués par l'Admin"
+          helperText={t("responsable.kpiAssignedByAdmin")}
           icon={Briefcase}
         />
         <StatCard
-          label="Non répartis"
+          label={t("responsable.kpiUnassigned")}
           value={unassignedCount.toString()}
-          helperText="À distribuer à l'équipe"
+          helperText={t("responsable.kpiToDistribute")}
           icon={UserCheck}
         />
         <StatCard
-          label="Essais gratuits (7j)"
+          label={t("responsable.kpiTrials")}
           value={activeTrialsCount.toString()}
-          helperText="En cours de test"
+          helperText={t("responsable.kpiInTest")}
           icon={TrendingUp}
         />
         <StatCard
-          label="Clients convertis"
+          label={t("responsable.kpiConverted")}
           value={convertedCount.toString()}
-          helperText="Validés et payés"
+          helperText={t("responsable.kpiValidatedPaid")}
           icon={Trophy}
         />
       </div>
 
       {/* Navigation par Onglets */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="bg-surface border border-border/80 p-1">
+        <TabsList className="bg-surface border border-border/80 p-1 flex-wrap h-auto">
           <TabsTrigger value="prospects" className="gap-2 text-xs">
             <Briefcase className="size-3.5" />
-            Mes prospects & Attribution ({prospects.length})
+            {t("responsable.tabProspects", { count: prospects.length })}
           </TabsTrigger>
           <TabsTrigger value="team" className="gap-2 text-xs">
             <Users className="size-3.5" />
-            Mon équipe commerciale ({teamMembers.length})
+            {t("responsable.tabTeam", { count: teamMembers.length })}
           </TabsTrigger>
           <TabsTrigger value="new" className="gap-2 text-xs">
             <UserPlus className="size-3.5" />
-            Ajouter un prospecteur
+            {t("responsable.tabNew")}
           </TabsTrigger>
           <TabsTrigger value="perf" className="gap-2 text-xs">
             <Trophy className="size-3.5" />
-            Performances de l'équipe
+            {t("responsable.tabPerf")}
           </TabsTrigger>
         </TabsList>
 
@@ -502,12 +502,12 @@ function ResponsableDashboardPage() {
         <TabsContent value="prospects" className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-2.5 size-4 text-muted-foreground" />
               <Input
-                placeholder="Rechercher par nom, téléphone, wilaya..."
+                placeholder={t("responsable.searchPh")}
                 value={prospectSearch}
                 onChange={(e) => setProspectSearch(e.target.value)}
-                className="pl-9 h-9 text-xs"
+                className="ps-9 h-9 text-xs"
               />
             </div>
 
@@ -515,12 +515,12 @@ function ResponsableDashboardPage() {
               {/* Filtre par prospecteur de l'équipe */}
               <Select value={prospectorFilter} onValueChange={setProspectorFilter}>
                 <SelectTrigger className="h-9 text-xs w-48 bg-surface">
-                  <SelectValue placeholder="Filtrer par commercial" />
+                  <SelectValue placeholder={t("responsable.filterByCommercial")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tous les commerces ({prospects.length})</SelectItem>
+                  <SelectItem value="all">{t("responsable.allBusinessesCount", { count: prospects.length })}</SelectItem>
                   <SelectItem value="unassigned" className="font-semibold text-amber-600">
-                    ⏳ Non répartis ({unassignedCount})
+                    {t("responsable.unassignedCountLabel", { count: unassignedCount })}
                   </SelectItem>
                   <div className="my-1 border-t border-border/60" />
                   {teamMembers.map((m) => (
@@ -534,14 +534,14 @@ function ResponsableDashboardPage() {
               {/* Filtre par statut */}
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="h-9 text-xs w-36 bg-surface">
-                  <SelectValue placeholder="Tous statuts" />
+                  <SelectValue placeholder={t("responsable.allStatuses")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tous statuts</SelectItem>
-                  <SelectItem value="callback">À rappeler</SelectItem>
-                  <SelectItem value="trial">Essai gratuit</SelectItem>
-                  <SelectItem value="rejected">Refusé</SelectItem>
-                  <SelectItem value="converted">Converti</SelectItem>
+                  <SelectItem value="all">{t("responsable.allStatuses")}</SelectItem>
+                  <SelectItem value="callback">{t("prospectionStatus.callback")}</SelectItem>
+                  <SelectItem value="trial">{t("prospectionStatus.trial")}</SelectItem>
+                  <SelectItem value="rejected">{t("prospectionStatus.rejected")}</SelectItem>
+                  <SelectItem value="converted">{t("prospectionStatus.converted")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -553,19 +553,20 @@ function ResponsableDashboardPage() {
             <div className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
               <Briefcase className="size-3.5 text-primary" />
               <span>
-                <strong className="text-foreground">{filteredProspects.length}</strong> commerçant(s) disponibles dans la vue
+                <strong className="text-foreground" dir="ltr">{filteredProspects.length}</strong> {t("responsable.availableInView")}
                 {filteredProspects.filter((p) => !p.assigned_to).length > 0 && (
-                  <span className="ml-1 text-amber-600 dark:text-amber-400">
-                    (dont <strong>{filteredProspects.filter((p) => !p.assigned_to).length}</strong> non répartis)
+                  <span className="ms-1 text-amber-600 dark:text-amber-400">
+                    {t("responsable.ofWhichUnassigned", { count: filteredProspects.filter((p) => !p.assigned_to).length })}
                   </span>
                 )}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 ml-auto">
-              <span className="text-xs text-muted-foreground shrink-0">Sélectionner</span>
+            <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+              <span className="text-xs text-muted-foreground shrink-0">{t("responsable.selectLabel")}</span>
               <Input
                 type="number"
+                dir="ltr"
                 min={1}
                 max={filteredProspects.length}
                 placeholder={`max ${filteredProspects.length}`}
@@ -574,7 +575,7 @@ function ResponsableDashboardPage() {
                 onKeyDown={(e) => e.key === "Enter" && handleSelectByQuantity()}
                 className="h-8 w-24 text-xs text-center font-mono"
               />
-              <span className="text-xs text-muted-foreground shrink-0">commerçants</span>
+              <span className="text-xs text-muted-foreground shrink-0">{t("responsable.merchantsLabel")}</span>
               <Button
                 size="sm"
                 variant="outline"
@@ -583,7 +584,7 @@ function ResponsableDashboardPage() {
                 className="h-8 text-xs gap-1.5 shrink-0"
               >
                 <CheckCircle2 className="size-3.5" />
-                Sélectionner
+                {t("responsable.selectBtn")}
               </Button>
               {selectedProspectIds.length > 0 && (
                 <Button
@@ -592,7 +593,7 @@ function ResponsableDashboardPage() {
                   onClick={() => setSelectedProspectIds([])}
                   className="h-8 text-xs text-muted-foreground shrink-0"
                 >
-                  Tout désélectionner
+                  {t("responsable.deselectAll")}
                 </Button>
               )}
             </div>
@@ -600,10 +601,10 @@ function ResponsableDashboardPage() {
 
           {/* Action groupée si sélection */}
           {selectedProspectIds.length > 0 && (
-            <div className="flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-xs">
               <div className="flex items-center gap-2 font-medium text-primary">
                 <CheckCircle2 className="size-4" />
-                {selectedProspectIds.length} commerce(s) sélectionné(s)
+                {t("responsable.selectedCountLabel", { count: selectedProspectIds.length })}
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -612,7 +613,7 @@ function ResponsableDashboardPage() {
                   className="gap-1.5 text-xs h-8"
                 >
                   <UserCheck className="size-3.5" />
-                  Distribuer à un membre de l'équipe
+                  {t("responsable.distributeToTeam")}
                 </Button>
                 <Button
                   size="sm"
@@ -620,7 +621,7 @@ function ResponsableDashboardPage() {
                   onClick={() => setSelectedProspectIds([])}
                   className="text-xs h-8"
                 >
-                  Désélectionner
+                  {t("responsable.deselect")}
                 </Button>
               </div>
             </div>
@@ -640,24 +641,24 @@ function ResponsableDashboardPage() {
                       onCheckedChange={handleSelectAll}
                     />
                   </TableHead>
-                  <TableHead className="text-xs font-semibold">Commerce</TableHead>
-                  <TableHead className="text-xs font-semibold">Téléphone & Wilaya</TableHead>
-                  <TableHead className="text-xs font-semibold">Statut</TableHead>
-                  <TableHead className="text-xs font-semibold">Commercial affecté</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Actions</TableHead>
+                  <TableHead className="text-xs font-semibold text-start">{t("responsable.colBusiness")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-start">{t("responsable.colPhoneWilaya")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-start">{t("responsable.colStatus")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-start">{t("responsable.colAssignedMember")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-end">{t("responsable.colActions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-10 text-xs text-muted-foreground">
-                      Chargement de vos prospects...
+                      {t("responsable.loadingProspects")}
                     </TableCell>
                   </TableRow>
                 ) : filteredProspects.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-12 text-xs text-muted-foreground">
-                      Aucun prospect trouvé dans cette vue. L'administrateur vous attribuera des listes de prospects.
+                      {t("responsable.noProspectsFound")}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -678,11 +679,11 @@ function ResponsableDashboardPage() {
                             {p.business_name}
                           </div>
                           <div className="text-[11px] text-muted-foreground">
-                            {p.category || "Commerce"}
+                            {p.category || t("responsable.defaultCategory")}
                           </div>
                         </TableCell>
                         <TableCell className="text-xs">
-                          <div className="font-mono">{p.phone}</div>
+                          <div className="font-mono" dir="ltr">{p.phone}</div>
                           <div className="text-muted-foreground text-[11px]">
                             {p.wilaya} {p.commune ? `(${p.commune})` : ""}
                           </div>
@@ -693,7 +694,7 @@ function ResponsableDashboardPage() {
                               PROSPECT_STATUS_COLORS[p.status] || "bg-slate-100 text-slate-800"
                             }`}
                           >
-                            {PROSPECT_STATUS_LABELS[p.status] || p.status}
+                            {t(`prospectionStatus.${p.status}`) || PROSPECT_STATUS_LABELS[p.status] || p.status}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -701,17 +702,17 @@ function ResponsableDashboardPage() {
                             <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                               <UserCheck className="size-3 text-primary shrink-0" />
                               <span>{assignedMember.full_name}</span>
-                              <span className="text-[11px] text-muted-foreground font-mono">
+                              <span className="text-[11px] text-muted-foreground font-mono" dir="ltr">
                                 (@{assignedMember.username})
                               </span>
                             </div>
                           ) : (
                             <Badge variant="outline" className="text-[10px] text-amber-700 border-amber-300 bg-amber-50">
-                              Non réparti
+                              {t("responsable.unassignedBadge")}
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -722,7 +723,7 @@ function ResponsableDashboardPage() {
                             }}
                           >
                             <UserCheck className="size-3.5" />
-                            Affecter
+                            {t("responsable.assignBtn")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -736,20 +737,20 @@ function ResponsableDashboardPage() {
 
         {/* ─── TAB 2 : MON ÉQUIPE COMMERCIALE ─────────────────────────────── */}
         <TabsContent value="team" className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center gap-2">
             <div>
-              <h3 className="font-bold text-sm text-foreground">Membres de votre équipe commerciale</h3>
+              <h3 className="font-bold text-sm text-foreground">{t("responsable.teamTitle")}</h3>
               <p className="text-xs text-muted-foreground">
-                Consultez, modifiez et suivez les prospecteurs que vous encadrez.
+                {t("responsable.teamSubtitle")}
               </p>
             </div>
             <Button
               size="sm"
               onClick={() => setActiveTab("new")}
-              className="gap-2 text-xs h-9"
+              className="gap-2 text-xs h-9 shrink-0"
             >
               <UserPlus className="size-4" />
-              Nouveau prospecteur
+              {t("responsable.newProspectorBtn")}
             </Button>
           </div>
 
@@ -757,26 +758,26 @@ function ResponsableDashboardPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-surface-muted/50">
-                  <TableHead className="text-xs font-semibold">Prospecteur</TableHead>
-                  <TableHead className="text-xs font-semibold">Contact & Wilaya</TableHead>
-                  <TableHead className="text-xs font-semibold text-center">Prospects affectés</TableHead>
-                  <TableHead className="text-xs font-semibold text-center">Essais 7j</TableHead>
-                  <TableHead className="text-xs font-semibold text-center">Clients convertis</TableHead>
-                  <TableHead className="text-xs font-semibold">Statut</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Actions</TableHead>
+                  <TableHead className="text-xs font-semibold text-start">{t("responsable.colProspector")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-start">{t("responsable.colContactWilaya")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-center">{t("responsable.colAssignedCount")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-center">{t("responsable.colTrials7d")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-center">{t("responsable.colConvertedCount")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-start">{t("common.status")}</TableHead>
+                  <TableHead className="text-xs font-semibold text-end">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8 text-xs text-muted-foreground">
-                      Chargement de votre équipe...
+                      {t("responsable.loadingTeam")}
                     </TableCell>
                   </TableRow>
                 ) : teamMembers.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-12 text-xs text-muted-foreground">
-                      Vous n'avez pas encore de prospecteur dans votre équipe. Cliquez sur « Nouveau prospecteur » pour ajouter votre premier membre.
+                      {t("responsable.noTeamMembers")}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -791,33 +792,33 @@ function ResponsableDashboardPage() {
                           </Avatar>
                           <div>
                             <div className="font-semibold text-xs text-foreground">{member.full_name}</div>
-                            <div className="text-[11px] text-muted-foreground font-mono">@{member.username}</div>
+                            <div className="text-[11px] text-muted-foreground font-mono" dir="ltr">@{member.username}</div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="text-xs">
-                        <div className="font-mono">{member.phone || "—"}</div>
+                        <div className="font-mono" dir="ltr">{member.phone || "—"}</div>
                         <div className="text-muted-foreground text-[11px]">
-                          {member.wilaya || "Algérie"} {member.commune ? `(${member.commune})` : ""}
+                          {member.wilaya || t("responsable.algeriaDefault")} {member.commune ? `(${member.commune})` : ""}
                         </div>
                       </TableCell>
-                      <TableCell className="text-center font-bold text-xs">
+                      <TableCell className="text-center font-bold text-xs" dir="ltr">
                         {member.assigned_count || 0}
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">
+                        <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200" dir="ltr">
                           {member.active_trials_count || 0}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-200">
+                        <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-200" dir="ltr">
                           {member.conversions_count || 0}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <StatusBadge status={member.status} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <div className="flex items-center justify-end gap-1">
                           {/* Modifier */}
                           <Button
@@ -831,7 +832,7 @@ function ResponsableDashboardPage() {
                               setEditWilaya(member.wilaya || "16 - Alger");
                               setEditCommune(member.commune || "");
                             }}
-                            title="Modifier les informations"
+                            title={t("responsable.editInfoTitle")}
                           >
                             <Edit className="size-3.5" />
                           </Button>
@@ -844,7 +845,7 @@ function ResponsableDashboardPage() {
                               setResetModalUser(member);
                               setResetNewPass(generateSecurePassword());
                             }}
-                            title="Réinitialiser le mot de passe"
+                            title={t("responsable.resetPassTitle")}
                           >
                             <KeyRound className="size-3.5" />
                           </Button>
@@ -858,7 +859,7 @@ function ResponsableDashboardPage() {
                                 : "text-emerald-600 hover:text-emerald-700"
                             }`}
                             onClick={() => handleToggleMemberStatus(member)}
-                            title={member.status === "active" ? "Suspendre l'accès" : "Réactiver le compte"}
+                            title={member.status === "active" ? t("responsable.suspendTitle") : t("responsable.reactivateTitle")}
                           >
                             {member.status === "active" ? <UserX className="size-3.5" /> : <UserCheck className="size-3.5" />}
                           </Button>
@@ -880,25 +881,25 @@ function ResponsableDashboardPage() {
                 <div className="flex items-center gap-3 text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="size-6 shrink-0" />
                   <div>
-                    <h3 className="font-bold text-sm">Prospecteur créé et rattaché à votre équipe !</h3>
+                    <h3 className="font-bold text-sm">{t("responsable.createdTitle")}</h3>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Transmettez ces identifiants à votre commercial pour qu'il commence à prospecter.
+                      {t("responsable.createdDesc")}
                     </p>
                   </div>
                 </div>
 
                 <div className="bg-surface rounded-xl p-4 border border-border/80 space-y-2.5 font-mono text-xs">
                   <div className="flex justify-between items-center py-1 border-b border-border/60">
-                    <span className="text-muted-foreground">Nom complet :</span>
+                    <span className="text-muted-foreground">{t("common.fullName")} :</span>
                     <span className="font-bold text-foreground">{createdSuccess.name}</span>
                   </div>
                   <div className="flex justify-between items-center py-1 border-b border-border/60">
-                    <span className="text-muted-foreground">Nom d'utilisateur :</span>
-                    <span className="font-bold text-primary">@{createdSuccess.username}</span>
+                    <span className="text-muted-foreground">{t("common.username")} :</span>
+                    <span className="font-bold text-primary" dir="ltr">@{createdSuccess.username}</span>
                   </div>
                   <div className="flex justify-between items-center py-1">
-                    <span className="text-muted-foreground">Mot de passe :</span>
-                    <span className="font-bold text-foreground bg-surface-muted px-2 py-0.5 rounded">
+                    <span className="text-muted-foreground">{t("common.password")} :</span>
+                    <span className="font-bold text-foreground bg-surface-muted px-2 py-0.5 rounded" dir="ltr">
                       {createdSuccess.password}
                     </span>
                   </div>
@@ -911,11 +912,11 @@ function ResponsableDashboardPage() {
                     onClick={() => {
                       const text = `Identifiants M3AK CRM :\nLien : https://m3ak.vercel.app/\nNom d'utilisateur : ${createdSuccess.username}\nMot de passe : ${createdSuccess.password}`;
                       navigator.clipboard.writeText(text);
-                      toast.success("Identifiants copiés dans le presse-papier !");
+                      toast.success(t("responsable.credsCopied"));
                     }}
                   >
                     <Copy className="size-3.5" />
-                    Copier les identifiants
+                    {t("responsable.copyCreds")}
                   </Button>
                   <Button
                     variant="outline"
@@ -923,7 +924,7 @@ function ResponsableDashboardPage() {
                     className="text-xs"
                     onClick={() => setCreatedSuccess(null)}
                   >
-                    Créer un autre compte
+                    {t("responsable.createAnother")}
                   </Button>
                 </div>
               </div>
@@ -932,17 +933,17 @@ function ResponsableDashboardPage() {
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <UserPlus className="size-5 text-primary" />
-                    Recruter un nouveau prospecteur dans votre équipe
+                    {t("responsable.recruitCardTitle")}
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Créez les identifiants d'accès directs (username et mot de passe, aucun email requis). Vous serez automatiquement enregistré comme son responsable recruteur.
+                    {t("responsable.recruitCardDesc")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleCreateProspectorSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">Nom et prénom *</Label>
+                        <Label className="text-xs font-semibold">{t("responsable.fullNameReq")}</Label>
                         <Input
                           placeholder="Ex: Bilal Madani"
                           value={newName}
@@ -958,14 +959,15 @@ function ResponsableDashboardPage() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">Nom d'utilisateur (Username) *</Label>
+                        <Label className="text-xs font-semibold">{t("responsable.usernameReq")}</Label>
                         <div className="relative">
-                          <span className="absolute left-3 top-2.5 text-xs text-muted-foreground">@</span>
+                          <span className="absolute start-3 top-2.5 text-xs text-muted-foreground">@</span>
                           <Input
+                            dir="ltr"
                             placeholder="bilal_madani"
                             value={newUsername}
                             onChange={(e) => setNewUsername(cleanUsername(e.target.value))}
-                            className="h-9 text-xs pl-7 font-mono"
+                            className="h-9 text-xs ps-7 font-mono"
                             required
                           />
                         </div>
@@ -975,36 +977,38 @@ function ResponsableDashboardPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <div className="flex justify-between items-center">
-                          <Label className="text-xs font-semibold">Mot de passe *</Label>
+                          <Label className="text-xs font-semibold">{t("responsable.passwordReq")}</Label>
                           <button
                             type="button"
                             onClick={() => setNewPassword(generateSecurePassword())}
                             className="text-[11px] text-primary hover:underline font-medium"
                           >
-                            Générer
+                            {t("responsable.generateBtn")}
                           </button>
                         </div>
                         <div className="relative">
-                          <Lock className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+                          <Lock className="absolute start-3 top-2.5 size-4 text-muted-foreground" />
                           <Input
+                            dir="ltr"
                             type="text"
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            className="h-9 text-xs pl-9 font-mono"
+                            className="h-9 text-xs ps-9 font-mono"
                             required
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">Téléphone *</Label>
+                        <Label className="text-xs font-semibold">{t("responsable.phoneReq")}</Label>
                         <div className="relative">
-                          <Phone className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+                          <Phone className="absolute start-3 top-2.5 size-4 text-muted-foreground" />
                           <Input
+                            dir="ltr"
                             placeholder="0550 12 34 56"
                             value={newPhone}
                             onChange={(e) => setNewPhone(e.target.value)}
-                            className="h-9 text-xs pl-9 font-mono"
+                            className="h-9 text-xs ps-9 font-mono"
                             required
                           />
                         </div>
@@ -1013,10 +1017,10 @@ function ResponsableDashboardPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">Wilaya *</Label>
+                        <Label className="text-xs font-semibold">{t("responsable.wilayaReq")}</Label>
                         <Select value={newWilaya} onValueChange={setNewWilaya}>
                           <SelectTrigger className="h-9 text-xs">
-                            <SelectValue placeholder="Sélectionner la wilaya" />
+                            <SelectValue placeholder={t("responsable.selectWilaya")} />
                           </SelectTrigger>
                           <SelectContent className="max-h-60">
                             {ALGERIA_WILAYAS.map((w) => (
@@ -1029,7 +1033,7 @@ function ResponsableDashboardPage() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">Commune (Optionnel)</Label>
+                        <Label className="text-xs font-semibold">{t("responsable.communeOpt")}</Label>
                         <Input
                           placeholder="Ex: Kouba"
                           value={newCommune}
@@ -1040,9 +1044,9 @@ function ResponsableDashboardPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold">Notes & Secteur (Optionnel)</Label>
+                      <Label className="text-xs font-semibold">{t("responsable.notesOpt")}</Label>
                       <Textarea
-                        placeholder="Objectifs, zone de prospection ou remarques..."
+                        placeholder={t("responsable.notesPh")}
                         value={newNotes}
                         onChange={(e) => setNewNotes(e.target.value)}
                         className="text-xs resize-none"
@@ -1058,12 +1062,12 @@ function ResponsableDashboardPage() {
                       {isSubmitting ? (
                         <>
                           <RefreshCw className="size-4 animate-spin" />
-                          Création du prospecteur...
+                          {t("responsable.creatingProspector")}
                         </>
                       ) : (
                         <>
                           <UserPlus className="size-4" />
-                          Créer le compte prospecteur
+                          {t("responsable.createProspectorBtn")}
                         </>
                       )}
                     </Button>
@@ -1080,10 +1084,10 @@ function ResponsableDashboardPage() {
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
                 <Trophy className="size-5 text-amber-500" />
-                Classement & Résultats de votre équipe
+                {t("responsable.perfTitle")}
               </CardTitle>
               <CardDescription className="text-xs">
-                Suivez la performance commerciale et les conversions générées par chaque membre.
+                {t("responsable.perfDesc")}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1091,21 +1095,21 @@ function ResponsableDashboardPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-surface-muted/50">
-                      <TableHead className="text-xs font-semibold">Rang</TableHead>
-                      <TableHead className="text-xs font-semibold">Commercial</TableHead>
-                      <TableHead className="text-xs font-semibold text-center">Prospects attribués</TableHead>
-                      <TableHead className="text-xs font-semibold text-center">Essais 7j</TableHead>
+                      <TableHead className="text-xs font-semibold text-start">{t("responsable.colRank")}</TableHead>
+                      <TableHead className="text-xs font-semibold text-start">{t("responsable.colCommercial")}</TableHead>
+                      <TableHead className="text-xs font-semibold text-center">{t("responsable.colAttributed")}</TableHead>
+                      <TableHead className="text-xs font-semibold text-center">{t("responsable.colTrials7d")}</TableHead>
                       <TableHead className="text-xs font-semibold text-center font-bold text-emerald-600">
-                        Clients payés
+                        {t("prospector.paidClients")}
                       </TableHead>
-                      <TableHead className="text-xs font-semibold text-center">Taux de conversion</TableHead>
+                      <TableHead className="text-xs font-semibold text-center">{t("responsable.colConvRate")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {teamMembers.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-xs text-muted-foreground">
-                          Aucun prospecteur dans l'équipe pour le moment.
+                          {t("responsable.noPerfTeam")}
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -1120,22 +1124,22 @@ function ResponsableDashboardPage() {
                           return (
                             <TableRow key={m.id} className="hover:bg-surface-muted/30">
                               <TableCell className="font-bold text-xs">
-                                {idx === 0 ? "🥇 1er" : idx === 1 ? "🥈 2ème" : idx === 2 ? "🥉 3ème" : `${idx + 1}ème`}
+                                {idx === 0 ? t("responsable.rank1") : idx === 1 ? t("responsable.rank2") : idx === 2 ? t("responsable.rank3") : t("responsable.rankN", { n: idx + 1 })}
                               </TableCell>
                               <TableCell>
                                 <div className="font-semibold text-xs">{m.full_name}</div>
-                                <div className="text-[11px] text-muted-foreground font-mono">@{m.username}</div>
+                                <div className="text-[11px] text-muted-foreground font-mono" dir="ltr">@{m.username}</div>
                               </TableCell>
-                              <TableCell className="text-center font-bold text-xs">{m.assigned_count || 0}</TableCell>
-                              <TableCell className="text-center text-xs text-purple-600 font-semibold">
+                              <TableCell className="text-center font-bold text-xs" dir="ltr">{m.assigned_count || 0}</TableCell>
+                              <TableCell className="text-center text-xs text-purple-600 font-semibold" dir="ltr">
                                 {m.active_trials_count || 0}
                               </TableCell>
                               <TableCell className="text-center">
-                                <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-200">
+                                <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-200" dir="ltr">
                                   {m.conversions_count || 0}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="text-center text-xs font-bold text-foreground">
+                              <TableCell className="text-center text-xs font-bold text-foreground" dir="ltr">
                                 {convRate}%
                               </TableCell>
                             </TableRow>
@@ -1156,10 +1160,10 @@ function ResponsableDashboardPage() {
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
               <UserCheck className="size-4 text-primary" />
-              Distribuer les prospects sélectionnés
+              {t("responsable.assignModalTitle")}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Attribuez <strong>{selectedProspectIds.length}</strong> commerce(s) à un membre de votre équipe.
+              {t("responsable.assignModalDesc", { count: selectedProspectIds.length })}
             </DialogDescription>
           </DialogHeader>
 
@@ -1168,26 +1172,26 @@ function ResponsableDashboardPage() {
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
                 <div className="font-semibold flex items-center gap-1.5">
                   <AlertCircle className="size-4 shrink-0 text-amber-600" />
-                  Aucun prospecteur dans votre équipe
+                  {t("responsable.noTeamWarningTitle")}
                 </div>
                 <p className="text-amber-700">
-                  Vous devez d'abord créer un prospecteur dans l'onglet « Nouveau prospecteur » avant de pouvoir lui attribuer des commerces.
+                  {t("responsable.noTeamWarningDesc")}
                 </p>
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Membre de l'équipe</Label>
+                <Label className="text-xs font-semibold">{t("responsable.teamMemberLabel")}</Label>
                 <Select value={targetProspectorForAssign} onValueChange={setTargetProspectorForAssign}>
                   <SelectTrigger className="h-9 text-xs">
-                    <SelectValue placeholder="Sélectionner un commercial" />
+                    <SelectValue placeholder={t("responsable.selectCommercial")} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="unassigned" className="text-amber-600 font-semibold">
-                      Désassigner (Remettre en non réparti)
+                      {t("responsable.unassignOption")}
                     </SelectItem>
                     {teamMembers.map((m) => (
                       <SelectItem key={m.id} value={m.id}>
-                        {m.full_name} (@{m.username} - {m.assigned_count || 0} actuels)
+                        {m.full_name} (@{m.username} - {t("responsable.currentCount", { count: m.assigned_count || 0 })})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1204,7 +1208,7 @@ function ResponsableDashboardPage() {
               onClick={() => setAssignModalOpen(false)}
               className="text-xs"
             >
-              Annuler
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -1214,7 +1218,7 @@ function ResponsableDashboardPage() {
               className="text-xs gap-1.5"
             >
               {isAssigning ? <RefreshCw className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
-              Confirmer l'affectation
+              {t("responsable.confirmAssign")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1226,18 +1230,19 @@ function ResponsableDashboardPage() {
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
               <KeyRound className="size-4 text-amber-500" />
-              Réinitialiser le mot de passe
+              {t("responsable.resetPassTitle")}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Nouveau mot de passe pour <strong>{resetModalUser?.full_name}</strong> (@{resetModalUser?.username}).
+              {t("responsable.resetPassDesc", { name: resetModalUser?.full_name ?? "", username: resetModalUser?.username ?? "" })}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Nouveau mot de passe</Label>
+              <Label className="text-xs font-semibold">{t("responsable.newPassLabel")}</Label>
               <div className="flex gap-2">
                 <Input
+                  dir="ltr"
                   value={resetNewPass}
                   onChange={(e) => setResetNewPass(e.target.value)}
                   className="h-9 text-xs font-mono"
@@ -1249,7 +1254,7 @@ function ResponsableDashboardPage() {
                   onClick={() => setResetNewPass(generateSecurePassword())}
                   className="text-xs shrink-0"
                 >
-                  Générer
+                  {t("responsable.generateBtn")}
                 </Button>
               </div>
             </div>
@@ -1263,7 +1268,7 @@ function ResponsableDashboardPage() {
               onClick={() => setResetModalUser(null)}
               className="text-xs"
             >
-              Annuler
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -1273,7 +1278,7 @@ function ResponsableDashboardPage() {
               className="text-xs gap-1.5"
             >
               {isResetting ? <RefreshCw className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
-              Enregistrer
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1285,16 +1290,16 @@ function ResponsableDashboardPage() {
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
               <Edit className="size-4 text-primary" />
-              Modifier les informations du prospecteur
+              {t("responsable.editModalTitle")}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Mettez à jour les coordonnées de <strong>@{editModalUser?.username}</strong>.
+              {t("responsable.editModalDesc", { username: editModalUser?.username ?? "" })}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Nom complet</Label>
+              <Label className="text-xs font-semibold">{t("common.fullName")}</Label>
               <Input
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
@@ -1302,8 +1307,9 @@ function ResponsableDashboardPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Téléphone</Label>
+              <Label className="text-xs font-semibold">{t("common.phone")}</Label>
               <Input
+                dir="ltr"
                 value={editPhone}
                 onChange={(e) => setEditPhone(e.target.value)}
                 className="h-9 text-xs font-mono"
@@ -1311,10 +1317,10 @@ function ResponsableDashboardPage() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Wilaya</Label>
+                <Label className="text-xs font-semibold">{t("common.wilaya")}</Label>
                 <Select value={editWilaya} onValueChange={setEditWilaya}>
                   <SelectTrigger className="h-9 text-xs">
-                    <SelectValue placeholder="Wilaya" />
+                    <SelectValue placeholder={t("common.wilaya")} />
                   </SelectTrigger>
                   <SelectContent className="max-h-60">
                     {ALGERIA_WILAYAS.map((w) => (
@@ -1326,7 +1332,7 @@ function ResponsableDashboardPage() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Commune</Label>
+                <Label className="text-xs font-semibold">{t("common.commune")}</Label>
                 <Input
                   value={editCommune}
                   onChange={(e) => setEditCommune(e.target.value)}
@@ -1344,7 +1350,7 @@ function ResponsableDashboardPage() {
               onClick={() => setEditModalUser(null)}
               className="text-xs"
             >
-              Annuler
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -1354,7 +1360,7 @@ function ResponsableDashboardPage() {
               className="text-xs gap-1.5"
             >
               {isEditing ? <RefreshCw className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
-              Enregistrer
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

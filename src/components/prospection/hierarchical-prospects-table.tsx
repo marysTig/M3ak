@@ -48,6 +48,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n";
 import { ALGERIA_WILAYAS } from "@/lib/constants/algeria-wilayas";
 import { updateProspectNotes } from "@/lib/db/prospects";
 import type { Prospect, ProspectFinale, ProspectStatus } from "@/lib/types/prospection";
@@ -372,10 +373,10 @@ export function HierarchicalProspectsTable({
       <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-surface/70 p-4 backdrop-blur-sm">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input
-              placeholder="Rechercher par nom de prospect ou téléphone..."
-              className="pl-9 bg-surface"
+              placeholder={t("prospectsTable.searchPh")}
+              className="ps-9 bg-surface"
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -392,7 +393,7 @@ export function HierarchicalProspectsTable({
               className="text-xs gap-1.5"
             >
               <Building2 className="size-3.5" />
-              Vue Hiérarchique
+              {t("prospectsTable.hierarchicalView")}
             </Button>
             <Button
               variant={!isHierarchicalView ? "default" : "outline"}
@@ -400,7 +401,7 @@ export function HierarchicalProspectsTable({
               onClick={() => setIsHierarchicalView(false)}
               className="text-xs gap-1.5"
             >
-              Vue Tableau Simple
+              {t("prospectsTable.flatView")}
             </Button>
           </div>
         </div>
@@ -417,10 +418,10 @@ export function HierarchicalProspectsTable({
             }}
           >
             <SelectTrigger className="h-8 text-xs bg-surface">
-              <SelectValue placeholder="Toutes les wilayas (69)" />
+              <SelectValue placeholder={t("prospectsTable.allWilayas")} />
             </SelectTrigger>
             <SelectContent className="max-h-64">
-              <SelectItem value="all">Toutes les wilayas (69)</SelectItem>
+              <SelectItem value="all">{t("prospectsTable.allWilayas")}</SelectItem>
               {ALGERIA_WILAYAS.map((w) => (
                 <SelectItem key={w.code} value={w.name}>
                   {w.code} - {w.name}
@@ -438,10 +439,10 @@ export function HierarchicalProspectsTable({
             }}
           >
             <SelectTrigger className="h-8 text-xs bg-surface">
-              <SelectValue placeholder="Toutes communes" />
+              <SelectValue placeholder={t("prospectsTable.allCommunes")} />
             </SelectTrigger>
             <SelectContent className="max-h-60">
-              <SelectItem value="all">Toutes communes</SelectItem>
+              <SelectItem value="all">{t("prospectsTable.allCommunes")}</SelectItem>
               {availableCommunes.map((c) => (
                 <SelectItem key={c} value={c}>
                   {c}
@@ -459,10 +460,10 @@ export function HierarchicalProspectsTable({
             }}
           >
             <SelectTrigger className="h-8 text-xs bg-surface">
-              <SelectValue placeholder="Toutes activités" />
+              <SelectValue placeholder={t("prospectsTable.allActivities")} />
             </SelectTrigger>
             <SelectContent className="max-h-60">
-              <SelectItem value="all">Toutes activités</SelectItem>
+              <SelectItem value="all">{t("prospectsTable.allActivities")}</SelectItem>
               {availableActivities.map((act) => (
                 <SelectItem key={act} value={act}>
                   {act}
@@ -480,13 +481,13 @@ export function HierarchicalProspectsTable({
             }}
           >
             <SelectTrigger className="h-8 text-xs bg-surface">
-              <SelectValue placeholder="Tous statuts" />
+              <SelectValue placeholder={t("prospectsTable.allStatuses")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tous statuts</SelectItem>
-              <SelectItem value="callback">À rappeler</SelectItem>
-              <SelectItem value="trial">Essai gratuit</SelectItem>
-              <SelectItem value="rejected">Refusé</SelectItem>
+              <SelectItem value="all">{t("prospectsTable.allStatuses")}</SelectItem>
+              <SelectItem value="callback">{t("prospectionStatus.callback")}</SelectItem>
+              <SelectItem value="trial">{t("prospectionStatus.trial")}</SelectItem>
+              <SelectItem value="rejected">{t("prospectionStatus.rejected")}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -499,13 +500,13 @@ export function HierarchicalProspectsTable({
             }}
           >
             <SelectTrigger className="h-8 text-xs bg-surface font-medium text-slate-800 dark:text-slate-200">
-              <SelectValue placeholder="Résultat Finale" />
+              <SelectValue placeholder={t("prospectsTable.finaleResult")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Toutes (Finale)</SelectItem>
-              <SelectItem value="paid" className="text-emerald-700 font-semibold">Payé</SelectItem>
-              <SelectItem value="unpaid" className="text-rose-700 font-semibold">Non payé</SelectItem>
-              <SelectItem value="none" className="text-slate-700 font-medium">En attente (Vide)</SelectItem>
+              <SelectItem value="all">{t("prospectsTable.allFinale")}</SelectItem>
+              <SelectItem value="paid" className="text-emerald-700 font-semibold">{t("prospectionStatus.paid")}</SelectItem>
+              <SelectItem value="unpaid" className="text-rose-700 font-semibold">{t("prospectionStatus.unpaid")}</SelectItem>
+              <SelectItem value="none" className="text-slate-700 font-medium">{t("prospectsTable.pendingEmpty")}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -519,11 +520,11 @@ export function HierarchicalProspectsTable({
               }}
             >
               <SelectTrigger className="h-8 text-xs bg-surface font-medium text-slate-800 dark:text-slate-200">
-                <SelectValue placeholder="Prospecteur..." />
+                <SelectValue placeholder={t("prospectsTable.prospectorPh")} />
               </SelectTrigger>
               <SelectContent className="max-h-60 overflow-y-auto">
-                <SelectItem value="all">Tous prospecteurs</SelectItem>
-                <SelectItem value="unassigned" className="text-amber-600 font-medium">Non assignés</SelectItem>
+                <SelectItem value="all">{t("prospectsTable.allProspectors")}</SelectItem>
+                <SelectItem value="unassigned" className="text-amber-600 font-medium">{t("prospectsTable.unassignedFilter")}</SelectItem>
                 {availableProspectors.map((pr) => (
                   <SelectItem key={pr.id} value={pr.id}>
                     {pr.name}
@@ -539,12 +540,11 @@ export function HierarchicalProspectsTable({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 px-1 font-medium">
         <div className="flex items-center gap-2">
           <span>
-            Total : <strong className="font-bold text-foreground">{filteredProspects.length}</strong> prospect(s) affiché(s) sur{" "}
-            <strong className="font-bold text-foreground">{prospects.length}</strong>
+            {t("prospectsTable.totalDisplayed", { filtered: filteredProspects.length, total: prospects.length })}
           </span>
           {enableSelection && selectedIds.length > 0 && (
             <span className="font-bold text-primary">
-              • {selectedIds.length} sélectionné(s)
+              {t("prospectsTable.selectedInline", { count: selectedIds.length })}
             </span>
           )}
         </div>
@@ -556,7 +556,7 @@ export function HierarchicalProspectsTable({
               onClick={expandAll}
               className="text-primary font-semibold hover:underline"
             >
-              Tout déplier
+              {t("prospectsTable.expandAll")}
             </button>
             <span className="text-slate-400">•</span>
             <button
@@ -564,7 +564,7 @@ export function HierarchicalProspectsTable({
               onClick={collapseAll}
               className="text-slate-700 dark:text-slate-300 font-semibold hover:text-foreground hover:underline transition-colors"
             >
-              Tout replier
+              {t("prospectsTable.collapseAll")}
             </button>
           </div>
         )}
@@ -577,7 +577,7 @@ export function HierarchicalProspectsTable({
         <div className="block md:hidden p-2.5 sm:p-3 space-y-2.5">
           {filteredProspects.length === 0 ? (
             <div className="p-8 text-center text-muted text-xs">
-              Aucun prospect ne correspond aux critères de recherche.
+              {t("prospectsTable.noMatchingProspects")}
             </div>
           ) : isHierarchicalView ? (
             // VUE HIÉRARCHIQUE MOBILE (Wilayas & Communes pliables)
@@ -595,16 +595,16 @@ export function HierarchicalProspectsTable({
                   <button
                     type="button"
                     onClick={() => toggleWilaya(wilayaName)}
-                    className="w-full p-2.5 sm:p-3 flex items-center justify-between text-left font-bold text-foreground text-xs sm:text-sm bg-surface hover:bg-surface/80 transition-colors"
+                    className="w-full p-2.5 sm:p-3 flex items-center justify-between text-start font-bold text-foreground text-xs sm:text-sm bg-surface hover:bg-surface/80 transition-colors"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       {isWilayaExpanded ? (
                         <ChevronDown className="size-4 text-primary shrink-0" />
                       ) : (
-                        <ChevronRight className="size-4 text-muted shrink-0" />
+                        <ChevronRight className="size-4 text-muted shrink-0 rtl:rotate-180" />
                       )}
                       <MapPin className="size-3.5 text-primary shrink-0" />
-                      <span className="truncate">Wilaya : {wilayaName}</span>
+                      <span className="truncate">{t("prospectsTable.wilayaPrefix", { name: wilayaName })}</span>
                     </div>
                     <Badge variant="secondary" className="text-[11px] font-bold shrink-0">
                       {totalInWilaya}
@@ -704,24 +704,24 @@ export function HierarchicalProspectsTable({
                     />
                   </TableHead>
                 )}
-                <TableHead className="min-w-[190px] w-[21%]">1. Nom du prospect</TableHead>
-                <TableHead className="min-w-[105px] w-[11%] whitespace-nowrap">2. Wilaya</TableHead>
-                <TableHead className="min-w-[110px] w-[11%] whitespace-nowrap">3. Commune</TableHead>
-                <TableHead className="min-w-[130px] w-[13%] whitespace-nowrap">4. Téléphone</TableHead>
-                <TableHead className="min-w-[120px] w-[12%] whitespace-nowrap">5. Activité</TableHead>
+                <TableHead className="min-w-[190px] w-[21%] text-start">1. {t("prospectsTable.colName")}</TableHead>
+                <TableHead className="min-w-[105px] w-[11%] whitespace-nowrap text-start">2. {t("prospectsTable.colWilaya")}</TableHead>
+                <TableHead className="min-w-[110px] w-[11%] whitespace-nowrap text-start">3. {t("prospectsTable.colCommune")}</TableHead>
+                <TableHead className="min-w-[130px] w-[13%] whitespace-nowrap text-start">4. {t("prospectsTable.colPhone")}</TableHead>
+                <TableHead className="min-w-[120px] w-[12%] whitespace-nowrap text-start">5. {t("prospectsTable.colActivity")}</TableHead>
                 {showProspectorColumn && (
-                  <TableHead className="min-w-[115px] w-[11%] whitespace-nowrap">Commercial</TableHead>
+                  <TableHead className="min-w-[115px] w-[11%] whitespace-nowrap text-start">{t("prospectsTable.colProspector")}</TableHead>
                 )}
-                <TableHead className="min-w-[110px] w-[10%] whitespace-nowrap text-center">6. Statut</TableHead>
-                <TableHead className="min-w-[110px] w-[10%] whitespace-nowrap text-center">7. Finale</TableHead>
-                <TableHead className="min-w-[125px] w-[12%] whitespace-nowrap">8. Note</TableHead>
+                <TableHead className="min-w-[110px] w-[10%] whitespace-nowrap text-center">6. {t("prospectsTable.colStatus")}</TableHead>
+                <TableHead className="min-w-[110px] w-[10%] whitespace-nowrap text-center">7. {t("prospectsTable.colFinale")}</TableHead>
+                <TableHead className="min-w-[125px] w-[12%] whitespace-nowrap text-start">8. {t("prospectsTable.colNotes")}</TableHead>
               </TableRow>
             </thead>
             <tbody>
               {filteredProspects.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={enableSelection ? (showProspectorColumn ? 10 : 9) : (showProspectorColumn ? 9 : 8)} className="h-36 text-center text-muted">
-                    Aucun prospect ne correspond aux critères de recherche.
+                    {t("prospectsTable.noMatchingProspects")}
                   </TableCell>
                 </TableRow>
               ) : isHierarchicalView ? (
@@ -846,7 +846,7 @@ export function HierarchicalProspectsTable({
         {!isHierarchicalView && filteredProspects.length > pageSize && (
           <div className="flex items-center justify-between p-4 border-t border-border text-xs text-muted">
             <div>
-              Page {currentPage} sur {totalPages} ({filteredProspects.length} résultats)
+              {t("prospectsTable.pageOf", { page: currentPage, total: totalPages, count: filteredProspects.length })}
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -855,7 +855,7 @@ export function HierarchicalProspectsTable({
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               >
-                Précédent
+                {t("prospectsTable.previous")}
               </Button>
               <Button
                 variant="outline"
@@ -863,7 +863,7 @@ export function HierarchicalProspectsTable({
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage((p) => p + 1)}
               >
-                Suivant
+                {t("prospectsTable.next")}
               </Button>
             </div>
           </div>
@@ -873,10 +873,10 @@ export function HierarchicalProspectsTable({
       {/* ─── MODALE D'ÉDITION DE NOTE PERSONNELLE ─── */}
       <Dialog open={!!editingProspect} onOpenChange={(open) => !open && setEditingProspect(null)}>
         <DialogContent className="max-w-md w-[calc(100%-1.5rem)] rounded-2xl p-4 sm:p-5">
-          <DialogHeader className="text-left space-y-1">
+          <DialogHeader className="text-start space-y-1">
             <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-bold uppercase tracking-wider">
               <FileText className="size-3.5" />
-              <span>Note Commerciale</span>
+              <span>{t("prospectsTable.noteModalBadge")}</span>
             </div>
             <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
               {editingProspect?.business_name}
@@ -886,7 +886,7 @@ export function HierarchicalProspectsTable({
               {editingProspect?.phone && (
                 <>
                   <span>•</span>
-                  <span className="font-mono">{editingProspect.phone}</span>
+                  <span className="font-mono" dir="ltr">{editingProspect.phone}</span>
                 </>
               )}
             </DialogDescription>
@@ -896,7 +896,7 @@ export function HierarchicalProspectsTable({
             {editingProspect?.prospector && (
               <div className="flex items-center gap-2 text-xs bg-surface-muted/60 p-2.5 rounded-xl border border-border/60">
                 <UserCheck className="size-3.5 text-primary shrink-0" />
-                <span className="text-muted-foreground">Commercial assigné :</span>
+                <span className="text-muted-foreground">{t("prospectsTable.assignedCommercialLabel")}</span>
                 <strong className="text-foreground">{editingProspect.prospector.full_name}</strong>
               </div>
             )}
@@ -904,17 +904,17 @@ export function HierarchicalProspectsTable({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="prospect-note-field" className="text-xs font-semibold text-foreground">
-                  Remarques, détails d'appel ou de visite
+                  {t("prospectsTable.noteFieldLabel")}
                 </Label>
                 {noteText.length > 0 && (
                   <span className="text-[10px] text-muted-foreground font-mono">
-                    {noteText.length} car.
+                    {t("prospectsTable.charsCount", { count: noteText.length })}
                   </span>
                 )}
               </div>
               <Textarea
                 id="prospect-note-field"
-                placeholder="Ex: Responsable intéressé par la fidélité, rappeler mardi à 14h, gérant s'appelle Amine..."
+                placeholder={t("prospectsTable.noteFieldPh")}
                 rows={4}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
@@ -923,7 +923,7 @@ export function HierarchicalProspectsTable({
                 autoFocus
               />
               <p className="text-[11px] text-muted-foreground">
-                Cette note est enregistrée en temps réel et consultable par l'administrateur.
+                {t("prospectsTable.noteRealtimeHint")}
               </p>
             </div>
           </div>
@@ -938,8 +938,8 @@ export function HierarchicalProspectsTable({
                 disabled={savingNote}
                 className="text-xs text-destructive hover:bg-destructive/10 h-8 px-2"
               >
-                <Trash2 className="size-3.5 mr-1" />
-                Effacer
+                <Trash2 className="size-3.5 me-1" />
+                {t("prospectsTable.clearNote")}
               </Button>
             ) : (
               <div />
@@ -954,7 +954,7 @@ export function HierarchicalProspectsTable({
                 disabled={savingNote}
                 className="text-xs h-8 px-3 rounded-lg"
               >
-                Annuler
+                {t("common.cancel")}
               </Button>
               {canEditNotes && (
                 <Button
@@ -967,12 +967,12 @@ export function HierarchicalProspectsTable({
                   {savingNote ? (
                     <>
                       <RefreshCw className="size-3.5 animate-spin" />
-                      Enregistrement...
+                      {t("prospectsTable.savingNote")}
                     </>
                   ) : (
                     <>
                       <Check className="size-3.5" />
-                      Enregistrer
+                      {t("common.save")}
                     </>
                   )}
                 </Button>
@@ -1014,6 +1014,7 @@ function ProspectRow({
   showProspectorColumn: boolean;
   indent?: boolean;
 }) {
+  const { t } = useI18n();
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [updatingFinale, setUpdatingFinale] = useState(false);
 
@@ -1128,7 +1129,7 @@ function ProspectRow({
             <SelectContent>
               {PROSPECTOR_EDITABLE_STATUSES.map((st) => (
                 <SelectItem key={st.id} value={st.id} className="text-xs">
-                  {st.label}
+                  {t(`prospectionStatus.${st.id}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1139,7 +1140,7 @@ function ProspectRow({
               PROSPECT_STATUS_COLORS[prospect.status] || ""
             }`}
           >
-            {PROSPECT_STATUS_LABELS[prospect.status] || prospect.status}
+            {t(`prospectionStatus.${prospect.status}`) || PROSPECT_STATUS_LABELS[prospect.status] || prospect.status}
           </span>
         )}
       </TableCell>
@@ -1160,12 +1161,12 @@ function ProspectRow({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">En attente (Vide)</SelectItem>
+              <SelectItem value="none">{t("prospectsTable.pendingEmpty")}</SelectItem>
               <SelectItem value="paid" className="text-emerald-600 font-semibold">
-                Payé
+                {t("prospectionStatus.paid")}
               </SelectItem>
               <SelectItem value="unpaid" className="text-rose-600 font-semibold">
-                Non payé
+                {t("prospectionStatus.unpaid")}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -1176,9 +1177,9 @@ function ProspectRow({
                 PROSPECT_FINALE_COLORS[prospect.finale || "none"]
               }`}
             >
-              {PROSPECT_FINALE_LABELS[prospect.finale || "none"]}
+              {t(`prospectionStatus.${prospect.finale || "none"}`) || PROSPECT_FINALE_LABELS[prospect.finale || "none"]}
             </span>
-            <Lock className="size-3 text-muted shrink-0" title="Modifiable uniquement par l'administrateur" />
+            <Lock className="size-3 text-muted shrink-0" />
           </div>
         )}
       </TableCell>
@@ -1238,6 +1239,7 @@ function ProspectMobileCard({
   onFinaleChange?: (id: string, f: ProspectFinale) => void;
   showProspectorColumn: boolean;
 }) {
+  const { t } = useI18n();
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [updatingFinale, setUpdatingFinale] = useState(false);
 
@@ -1304,7 +1306,7 @@ function ProspectMobileCard({
         {/* Statut (Prospecteur) */}
         <div className="space-y-1">
           <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
-            Statut
+            {t("prospectsTable.colStatus")}
           </label>
           {canEditStatus ? (
             <Select
@@ -1322,7 +1324,7 @@ function ProspectMobileCard({
               <SelectContent>
                 {PROSPECTOR_EDITABLE_STATUSES.map((st) => (
                   <SelectItem key={st.id} value={st.id} className="text-xs font-semibold">
-                    {PROSPECT_STATUS_LABELS[st.id]}
+                    {t(`prospectionStatus.${st.id}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1334,7 +1336,7 @@ function ProspectMobileCard({
                 PROSPECT_STATUS_COLORS[prospect.status]
               }`}
             >
-              {PROSPECT_STATUS_LABELS[prospect.status] || prospect.status}
+              {t(`prospectionStatus.${prospect.status}`) || PROSPECT_STATUS_LABELS[prospect.status] || prospect.status}
             </Badge>
           )}
         </div>
@@ -1342,7 +1344,7 @@ function ProspectMobileCard({
         {/* Finale (Admin ou Lecture seule) */}
         <div className="space-y-1">
           <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
-            Décision Finale
+            {t("prospectsTable.finaleDecision")}
           </label>
           {canEditFinale ? (
             <Select
@@ -1355,12 +1357,12 @@ function ProspectMobileCard({
                   prospect.finale ? PROSPECT_FINALE_COLORS[prospect.finale] : "bg-surface"
                 }`}
               >
-                <SelectValue placeholder="En attente" />
+                <SelectValue placeholder={t("prospectsTable.pendingLabel")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">En attente</SelectItem>
-                <SelectItem value="paid" className="text-emerald-700 font-bold">Payé</SelectItem>
-                <SelectItem value="unpaid" className="text-rose-700 font-bold">Non payé</SelectItem>
+                <SelectItem value="none">{t("prospectsTable.pendingLabel")}</SelectItem>
+                <SelectItem value="paid" className="text-emerald-700 font-bold">{t("prospectionStatus.paid")}</SelectItem>
+                <SelectItem value="unpaid" className="text-rose-700 font-bold">{t("prospectionStatus.unpaid")}</SelectItem>
               </SelectContent>
             </Select>
           ) : prospect.finale ? (
@@ -1370,11 +1372,11 @@ function ProspectMobileCard({
                 PROSPECT_FINALE_COLORS[prospect.finale]
               }`}
             >
-              {PROSPECT_FINALE_LABELS[prospect.finale]}
+              {t(`prospectionStatus.${prospect.finale}`) || PROSPECT_FINALE_LABELS[prospect.finale]}
             </Badge>
           ) : (
             <div className="h-8 flex items-center justify-center rounded-xl bg-surface border border-dashed border-border/70 text-[11px] text-muted font-medium">
-              En attente
+              {t("prospectsTable.pendingLabel")}
             </div>
           )}
         </div>
@@ -1389,14 +1391,14 @@ function ProspectMobileCard({
               className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 active:scale-[0.98] transition-all shadow-xs truncate"
             >
               <Phone className="size-3 shrink-0" />
-              <span className="truncate">Appeler</span>
+              <span className="truncate">{t("prospectsTable.callBtn")}</span>
             </a>
             <a
               href={formatWhatsAppUrl(prospect.phone, prospect.business_name) || "#"}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs active:scale-[0.98] transition-all shadow-xs shrink-0"
-              title="Discuter sur WhatsApp"
+              title={t("prospectsTable.whatsappTitle")}
             >
               <WhatsAppIcon className="size-3.5" />
               <span>WhatsApp</span>
@@ -1404,13 +1406,13 @@ function ProspectMobileCard({
           </>
         ) : (
           <div className="flex-1 text-xs text-muted italic text-center py-1.5 bg-surface-muted/50 rounded-xl border border-dashed border-border/50">
-            Aucun numéro renseigné
+            {t("prospectsTable.noPhone")}
           </div>
         )}
 
         {showProspectorColumn && prospect.prospector && (
           <Badge variant="outline" className="text-[11px] font-semibold text-primary border-primary/20 shrink-0">
-            <UserCheck className="size-3 mr-1" />
+            <UserCheck className="size-3 me-1" />
             {prospect.prospector.full_name}
           </Badge>
         )}
@@ -1421,7 +1423,7 @@ function ProspectMobileCard({
         <div className="text-[11px] text-slate-700 dark:text-slate-300 bg-amber-500/5 p-2.5 rounded-xl border border-amber-500/20 break-words flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <strong className="text-amber-700 dark:text-amber-400 font-bold flex items-center gap-1 mb-0.5">
-              <FileText className="size-3" /> Note :
+              <FileText className="size-3" /> {t("prospectsTable.notePrefix")}
             </strong>
             <p className="whitespace-pre-wrap leading-relaxed">{prospect.notes}</p>
           </div>
@@ -1432,7 +1434,7 @@ function ProspectMobileCard({
             onClick={() => onOpenNote(prospect)}
             className="h-6 px-1.5 text-[10px] text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 shrink-0 font-semibold"
           >
-            Modifier
+            {t("prospectsTable.editNoteBtn")}
           </Button>
         </div>
       ) : (
@@ -1445,7 +1447,7 @@ function ProspectMobileCard({
             className="w-full h-7 text-[11px] text-muted-foreground hover:text-foreground border-dashed gap-1"
           >
             <Plus className="size-3" />
-            Ajouter une note personnelle
+            {t("prospectsTable.addNoteBtn")}
           </Button>
         </div>
       )}
