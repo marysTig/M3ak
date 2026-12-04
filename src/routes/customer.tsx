@@ -3,6 +3,8 @@ import { Bell, Compass, Gift, User, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
+import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 
@@ -10,16 +12,17 @@ export const Route = createFileRoute("/customer")({
   component: CustomerLayout,
 });
 
-const tabs: { to: NonNullable<LinkProps["to"]>; label: string; icon: LucideIcon; exact?: boolean }[] = [
-  { to: "/customer", label: "Cartes", icon: Wallet, exact: true },
-  { to: "/customer/rewards", label: "Récompenses", icon: Gift },
-  { to: "/customer/discover", label: "Découvrir", icon: Compass },
-  { to: "/customer/profile", label: "Profil", icon: User },
-];
-
 function CustomerLayout() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { profile, loading } = useAuthGuard("customer");
+
+  const tabs: { to: NonNullable<LinkProps["to"]>; label: string; icon: LucideIcon; exact?: boolean }[] = [
+    { to: "/customer", label: t("nav.cardsTab"), icon: Wallet, exact: true },
+    { to: "/customer/rewards", label: t("nav.rewards"), icon: Gift },
+    { to: "/customer/discover", label: t("nav.discover"), icon: Compass },
+    { to: "/customer/profile", label: t("nav.profileTab"), icon: User },
+  ];
 
   if (loading) {
     return (
@@ -46,10 +49,11 @@ function CustomerLayout() {
             </span>
             <span className="font-display text-sm font-semibold">M3ak</span>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
+            <LanguageSwitcher variant="pill" />
             <button
               className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent"
-              aria-label="Notifications"
+              aria-label={t("nav.notifications")}
             >
               <Bell className="size-4.5" />
             </button>

@@ -12,10 +12,12 @@ import {
   UserCheck,
 } from "lucide-react";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
+import { useI18n } from "@/i18n";
 import { safeSignOut } from "@/lib/auth";
 
 export const Route = createFileRoute("/prospector")({
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/prospector")({
 });
 
 function ProspectorLayout() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { profile, loading } = useAuthGuard("prospector");
 
@@ -37,7 +40,7 @@ function ProspectorLayout() {
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <span className="text-xs text-muted">Chargement de votre espace commercial...</span>
+          <span className="text-xs text-muted">{t("nav.prospectorLoading")}</span>
         </div>
       </div>
     );
@@ -79,12 +82,13 @@ function ProspectorLayout() {
                 <span className="font-bold text-foreground text-sm tracking-tight leading-none">
                   M3AK CRM
                 </span>
-                <span className="text-[10px] text-muted-foreground font-medium mt-0.5">Espace Commercial</span>
+                <span className="text-[10px] text-muted-foreground font-medium mt-0.5">{t("nav.prospectorSubtitle")}</span>
               </div>
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <LanguageSwitcher variant="pill" />
             {/* Profil utilisateur connecté */}
             <div className="flex items-center gap-2.5 bg-surface/90 border border-border/60 py-1 px-3 rounded-full">
               <Avatar className="size-7 border border-primary/20">
@@ -92,7 +96,7 @@ function ProspectorLayout() {
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              <div className="text-left hidden sm:block">
+              <div className="text-start hidden sm:block">
                 <div className="text-xs font-semibold text-foreground leading-tight">
                   {profile?.full_name}
                 </div>
@@ -108,10 +112,10 @@ function ProspectorLayout() {
               size="sm"
               onClick={handleLogout}
               className="text-xs text-slate-700 dark:text-slate-300 font-medium hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 gap-1.5 h-8 transition-colors"
-              title="Se déconnecter"
+              title={t("common.signOut")}
             >
-              <LogOut className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:text-rose-600" />
-              <span className="hidden sm:inline">Déconnexion</span>
+              <LogOut className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:text-rose-600 rtl:rotate-180" />
+              <span className="hidden sm:inline">{t("nav.logoutBtn")}</span>
             </Button>
           </div>
         </div>
@@ -124,7 +128,7 @@ function ProspectorLayout() {
 
       {/* Footer */}
       <footer className="border-t border-border/50 py-4 text-center text-xs text-muted">
-        M3ak Commercial CRM &copy; {new Date().getFullYear()} — Solution de Fidélité Commerçante
+        {t("nav.prospectorFooter", { year: new Date().getFullYear() })}
       </footer>
     </div>
   );

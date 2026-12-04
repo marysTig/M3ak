@@ -167,6 +167,16 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  html[dir="rtl"] {
+    --font-display: "Cairo", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Cairo", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  html[dir="rtl"] .font-mono {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

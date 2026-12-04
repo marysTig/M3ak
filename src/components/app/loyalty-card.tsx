@@ -1,5 +1,6 @@
 import { Progress } from "@/components/ui/progress";
 import { SocialLinksBar, type SocialLinksData } from "@/components/app/social-links";
+import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export function LoyaltyCard({
@@ -23,6 +24,7 @@ export function LoyaltyCard({
   socialLinks?: SocialLinksData;
   className?: string;
 }) {
+  const { t } = useI18n();
   const pct = Math.min(100, Math.round((points / Math.max(nextRewardAt, 1)) * 100));
   const remaining = Math.max(0, nextRewardAt - points);
 
@@ -41,17 +43,17 @@ export function LoyaltyCard({
             <p className="truncate font-medium">{business}</p>
             {category ? <p className="text-xs text-muted-foreground">{category}</p> : null}
           </div>
-          <div className="text-right">
-            <p className="font-display text-xl font-semibold leading-none">{points}</p>
-            <p className="text-xs text-muted-foreground">points</p>
+          <div className="text-end">
+            <p className="font-display text-xl font-semibold leading-none" dir="ltr">{points}</p>
+            <p className="text-xs text-muted-foreground">{t("common.points")}</p>
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Next: {nextReward}</span>
+            <span className="text-muted-foreground">{t("customerHome.nextLabel", { reward: nextReward })}</span>
             <span className="font-medium">
-              {remaining === 0 ? "Ready to redeem" : `${remaining} points to go`}
+              {remaining === 0 ? t("customerHome.readyToRedeem") : t("customerHome.pointsToGo", { count: remaining })}
             </span>
           </div>
           <Progress value={pct} className="h-2" />

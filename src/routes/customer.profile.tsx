@@ -3,6 +3,7 @@ import { ChevronRight, LogOut, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter,
   DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { formatDate, useI18n } from "@/i18n";
 import { safeSignOut } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { getMyCards } from "@/lib/db/cards";
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/customer/profile")({
 });
 
 function ProfilePage() {
+  const { t } = useI18n();
   const [profile, setProfile] = useState<{ id: string; full_name: string; initials: string } | null>(null);
   const [email, setEmail] = useState("");
   const [cards, setCards] = useState<{ points: number }[]>([]);
@@ -90,9 +93,9 @@ function ProfilePage() {
       const initials = parts.map((p) => p[0]).join("").slice(0, 2).toUpperCase();
       setProfile({ ...profile, full_name: nameInput.trim(), initials });
       setEditOpen(false);
-      toast.success("Nom mis à jour !");
+      toast.success(t("customerProfile.nameUpdated"));
     } catch {
-      toast.error("Erreur lors de la mise à jour.");
+      toast.error(t("customerProfile.updateError"));
     } finally {
       setSaving(false);
     }
@@ -104,7 +107,7 @@ function ProfilePage() {
   }
 
   if (loading) {
-    return <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">Chargement…</div>;
+    return <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">{t("common.loading")}</div>;
   }
 
   return (
@@ -116,28 +119,30 @@ function ProfilePage() {
         </span>
         <div className="min-w-0">
           <p className="truncate font-display text-lg font-semibold">{profile?.full_name ?? "—"}</p>
-          <p className="truncate text-sm text-muted-foreground">{email}</p>
+          <p className="truncate text-sm text-muted-foreground" dir="ltr">{email}</p>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          [String(cards.length), "Cartes"],
-          [String(totalPoints), "Points"],
-          [String(activity.filter((a) => a.tx_type === "redeemed").length), "Récompenses"],
+          [String(cards.length), t("customerProfile.cards")],
+          [String(totalPoints), t("customerProfile.points")],
+          [String(activity.filter((a) => a.tx_type === "redeemed").length), t("customerProfile.rewards")],
         ].map(([value, label]) => (
           <div key={label} className="card-surface p-4 text-center">
-            <p className="font-display text-xl font-semibold">{value}</p>
+            <p className="font-display text-xl font-semibold" dir="ltr">{value}</p>
             <p className="text-xs text-muted-foreground">{label}</p>
           </div>
         ))}
       </div>
 
+      <LanguageSwitcher variant="card" />
+
       {/* Historique */}
       {activity.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold">Historique d'activité</h2>
+          <h2 className="font-semibold">{t("customerProfile.activityHistory")}</h2>
           <ul className="card-surface divide-y divide-border">
             {activity.map((a) => {
               const merchant = Array.isArray(a.merchants) ? (a.merchants as { name: string }[])[0] : a.merchants as { name: string } | null;
@@ -146,11 +151,11 @@ function ProfilePage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{a.description}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {merchant?.name ?? ""} · {new Date(a.created_at).toLocaleDateString("fr-FR")}
+                      {merchant?.name ?? ""} · {formatDate(a.created_at)}
                     </p>
                   </div>
-                  <span className={a.points_delta > 0 ? "shrink-0 text-sm font-medium text-success" : "shrink-0 text-sm font-medium text-muted-foreground"}>
-                    {a.points_delta > 0 ? "+" : ""}{a.points_delta} pts
+                  <span dir="ltr" className={a.points_delta > 0 ? "shrink-0 text-sm font-medium text-success" : "shrink-0 text-sm font-medium text-muted-foreground"}>
+                    {a.points_delta > 0 ? "+" : ""}{a.points_delta} {t("common.pts")}
                   </span>
                 </li>
               );
@@ -161,19 +166,19 @@ function ProfilePage() {
 
       {/* Notifications */}
       <section className="space-y-3">
-        <h2 className="font-semibold">Notifications</h2>
+        <h2 className="font-semibold">{t("customerProfile.notifications")}</h2>
         <div className="card-surface divide-y divide-border">
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div>
-              <p className="text-sm font-medium">Alertes récompenses</p>
-              <p className="text-xs text-muted-foreground">Quand une récompense devient disponible.</p>
+              <p className="text-sm font-medium">{t("customerProfile.rewardAlerts")}</p>
+              <p className="text-xs text-muted-foreground">{t("customerProfile.rewardAlertsDesc")}</p>
             </div>
             <Switch checked={push} onCheckedChange={setPush} />
           </div>
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div>
-              <p className="text-sm font-medium">Offres locales</p>
-              <p className="text-xs text-muted-foreground">Nouveaux commerces à proximité.</p>
+              <p className="text-sm font-medium">{t("customerProfile.localOffers")}</p>
+              <p className="text-xs text-muted-foreground">{t("customerProfile.localOffersDesc")}</p>
             </div>
             <Switch checked={offers} onCheckedChange={setOffers} />
           </div>
@@ -186,43 +191,43 @@ function ProfilePage() {
           to="/customer/discover"
           className="card-surface flex items-center justify-between px-4 py-3 text-sm font-medium"
         >
-          Découvrir des commerces
-          <ChevronRight className="size-4 text-muted-foreground" />
+          {t("customerProfile.discoverBusinesses")}
+          <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
         </Link>
         <button
           onClick={() => setEditOpen(true)}
           className="card-surface flex w-full items-center justify-between px-4 py-3 text-sm font-medium"
         >
-          Modifier mon nom
-          <ChevronRight className="size-4 text-muted-foreground" />
+          {t("customerProfile.editMyName")}
+          <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
         </button>
       </section>
 
       <Button variant="outline" className="w-full" onClick={handleSignOut}>
-        <LogOut className="size-4" /> Se déconnecter
+        <LogOut className="size-4 rtl:rotate-180" /> {t("common.signOut")}
       </Button>
 
       {/* Dialog modifier le nom */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Modifier mon nom</DialogTitle>
-            <DialogDescription>Ce nom sera affiché sur vos cartes de fidélité.</DialogDescription>
+            <DialogTitle>{t("customerProfile.editMyName")}</DialogTitle>
+            <DialogDescription>{t("customerProfile.editNameDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="profile-name">Nom complet</Label>
+            <Label htmlFor="profile-name">{t("common.fullName")}</Label>
             <Input
               id="profile-name"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
-              placeholder="Votre nom"
+              placeholder={t("customerProfile.yourNamePh")}
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>Annuler</Button>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>{t("common.cancel")}</Button>
             <Button onClick={handleSaveName} disabled={saving}>
               <Save className="size-4" />
-              {saving ? "Sauvegarde…" : "Enregistrer"}
+              {saving ? t("common.saving") : t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { LoyaltyCard } from "@/components/app/loyalty-card";
 import { Button } from "@/components/ui/button";
+import { formatDate, useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { getMyCards } from "@/lib/db/cards";
 import { getMyTransactions } from "@/lib/db/transactions";
@@ -39,6 +40,7 @@ interface CardData {
 }
 
 function CustomerHome() {
+  const { t } = useI18n();
   const [firstName, setFirstName] = useState("");
   const [cards, setCards] = useState<CardData[]>([]);
   const [activity, setActivity] = useState<Transaction[]>([]);
@@ -76,48 +78,50 @@ function CustomerHome() {
   const total = cards.reduce((sum, c) => sum + c.points, 0);
 
   if (loading) {
-    return <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">Chargement…</div>;
+    return <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">{t("common.loading")}</div>;
   }
 
   return (
     <>
       <section>
         <h1 className="text-2xl font-semibold">
-          Bonjour {firstName || "👋"}
+          {t("customerHome.hello", { name: firstName || "👋" })}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {cards.length} carte{cards.length !== 1 ? "s" : ""} de fidélité · {total} points au total
+          {cards.length === 1
+            ? t("customerHome.cardsSummary", { count: cards.length, total })
+            : t("customerHome.cardsSummaryPlural", { count: cards.length, total })}
         </p>
       </section>
 
       <section className="rounded-2xl bg-primary p-5 text-primary-foreground">
-        <p className="text-sm opacity-80">Un compte, tous les commerces</p>
-        <p className="mt-1 font-display text-3xl font-semibold">{total} points</p>
+        <p className="text-sm opacity-80">{t("customerHome.oneAccountBanner")}</p>
+        <p className="mt-1 font-display text-3xl font-semibold">{t("customerHome.totalPointsLabel", { total })}</p>
         <p className="mt-1 text-xs opacity-80">
-          Les points restent chez le commerce qui les a émis.
+          {t("customerHome.pointsLocalNote")}
         </p>
         <Button asChild variant="secondary" size="sm" className="mt-4">
           <Link to="/customer/discover">
-            <Plus className="size-4" /> Découvrir des commerces
+            <Plus className="size-4" /> {t("customerHome.discoverBtn")}
           </Link>
         </Button>
       </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Mes cartes</h2>
+          <h2 className="font-semibold">{t("customerHome.myCardsTitle")}</h2>
           <Button asChild variant="ghost" size="sm">
             <Link to="/customer/discover">
-              Découvrir <ArrowRight className="size-4" />
+              {t("customerHome.discoverLink")} <ArrowRight className="size-4 rtl:rotate-180" />
             </Link>
           </Button>
         </div>
 
         {cards.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
-            <p className="text-sm text-muted-foreground">Aucune carte pour l'instant.</p>
+            <p className="text-sm text-muted-foreground">{t("customerHome.noCardsYet")}</p>
             <Button asChild variant="outline" size="sm" className="mt-3">
-              <Link to="/customer/discover">Découvrir des commerces</Link>
+              <Link to="/customer/discover">{t("customerHome.discoverBtn")}</Link>
             </Button>
           </div>
         ) : (
@@ -157,9 +161,9 @@ function CustomerHome() {
       {activity.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Activité récente</h2>
+            <h2 className="font-semibold">{t("customerHome.recentActivity")}</h2>
             <Button asChild variant="ghost" size="sm">
-              <Link to="/customer/profile">Tout voir</Link>
+              <Link to="/customer/profile">{t("customerHome.seeAll")}</Link>
             </Button>
           </div>
           <ul className="card-surface divide-y divide-border">
@@ -170,11 +174,11 @@ function CustomerHome() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{a.description}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {merchant?.name ?? ""} · {new Date(a.created_at).toLocaleDateString("fr-FR")}
+                      {merchant?.name ?? ""} · {formatDate(a.created_at)}
                     </p>
                   </div>
-                  <span className={a.points_delta > 0 ? "shrink-0 text-sm font-medium text-success" : "shrink-0 text-sm font-medium text-muted-foreground"}>
-                    {a.points_delta > 0 ? "+" : ""}{a.points_delta} pts
+                  <span dir="ltr" className={a.points_delta > 0 ? "shrink-0 text-sm font-medium text-success" : "shrink-0 text-sm font-medium text-muted-foreground"}>
+                    {a.points_delta > 0 ? "+" : ""}{a.points_delta} {t("common.pts")}
                   </span>
                 </li>
               );

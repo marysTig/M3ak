@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { SocialLinksBar, type SocialLinksData } from "@/components/app/social-links";
 import { Button } from "@/components/ui/button";
+import { formatNumber, translateSupabaseError, useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { saveTheme, getLoyaltyProgram, ensureLoyaltyProgram } from "@/lib/db/program";
@@ -166,6 +167,7 @@ export function VirtualCard({
   vipSpent?: number;
   socialLinks?: SocialLinksData;
 }) {
+  const { t } = useI18n();
   const initials = getInitials(businessName);
   const isLight = theme.textColor === "#1a1d21";
 
@@ -221,10 +223,10 @@ export function VirtualCard({
               style={{ background: "rgba(255,255,255,0.15)", backdropFilter: "blur(4px)" }}
             >
               {cardType === "vip"
-                ? "CARTE VIP"
+                ? t("business.cardTypeVip")
                 : cardType === "stamps"
-                ? "CARTE À TAMPONS"
-                : "CARTE DE FIDÉLITÉ"}
+                ? t("business.cardTypeStamps")
+                : t("business.cardTypePoints")}
             </span>
             {cardName && (
               <span className="text-[9px] sm:text-[10px] opacity-80 truncate max-w-[100px] sm:max-w-[140px]">
@@ -290,28 +292,28 @@ export function VirtualCard({
           {cardType === "vip" ? (
             <div>
               <p className="text-[8px] sm:text-[9px] font-semibold uppercase tracking-[1px] sm:tracking-[1.5px]" style={{ color: theme.textColor, opacity: 0.7 }}>
-                Achats cumulés
+                {t("business.cumulatedPurchases")}
               </p>
-              <p className={cn("font-bold leading-tight flex items-baseline gap-1", compact ? "text-sm sm:text-lg" : "text-lg sm:text-2xl")}
+              <p dir="ltr" className={cn("font-bold leading-tight flex items-baseline gap-1", compact ? "text-sm sm:text-lg" : "text-lg sm:text-2xl")}
                 style={{ color: theme.textColor, textShadow: "0 1px 8px rgba(0,0,0,0.2)" }}>
-                <span>{vipSpent.toLocaleString("fr-FR")}</span>
-                <span className="text-[10px] sm:text-xs font-normal opacity-80">DA</span>
+                <span>{formatNumber(vipSpent)}</span>
+                <span className="text-[10px] sm:text-xs font-normal opacity-80">{t("common.currencyDa")}</span>
               </p>
             </div>
           ) : cardType === "stamps" ? (
             <div>
               <p className="text-[8px] sm:text-[9px] font-semibold uppercase tracking-[1px] sm:tracking-[1.5px]" style={{ color: theme.textColor, opacity: 0.7 }}>
-                Tampons validés
+                {t("business.validatedStamps")}
               </p>
-              <p className={cn("font-bold leading-tight", compact ? "text-sm sm:text-lg" : "text-xl sm:text-2xl")}
+              <p dir="ltr" className={cn("font-bold leading-tight", compact ? "text-sm sm:text-lg" : "text-xl sm:text-2xl")}
                 style={{ color: theme.textColor, textShadow: "0 1px 8px rgba(0,0,0,0.2)" }}>
                 {stampsCount} <span className="text-[10px] sm:text-xs font-normal opacity-80">/ {stampsTarget}</span>
               </p>
             </div>
           ) : (
             <div>
-              <p className="text-[8px] sm:text-[9px] font-semibold uppercase tracking-[1.5px] sm:tracking-[2px]" style={{ color: theme.textColor, opacity: 0.6 }}>Points</p>
-              <p className={cn("font-bold leading-tight", compact ? "text-base sm:text-lg" : "text-xl sm:text-2xl")}
+              <p className="text-[8px] sm:text-[9px] font-semibold uppercase tracking-[1.5px] sm:tracking-[2px]" style={{ color: theme.textColor, opacity: 0.6 }}>{t("business.pointsLabel")}</p>
+              <p dir="ltr" className={cn("font-bold leading-tight", compact ? "text-base sm:text-lg" : "text-xl sm:text-2xl")}
                 style={{ color: theme.textColor, textShadow: "0 1px 8px rgba(0,0,0,0.2)" }}>
                 {points}
               </p>
@@ -341,6 +343,7 @@ export function VirtualCard({
 }
 
 function MaCartePage() {
+  const { t } = useI18n();
   const [merchant, setMerchant] = useState<Merchant | null>(null);
   const [selectedId, setSelectedId] = useState<string>("aurora");
   const [saving, setSaving] = useState(false);
@@ -364,11 +367,11 @@ function MaCartePage() {
     try {
       await ensureLoyaltyProgram(merchant.id);
       await saveTheme(merchant.id, selected.id);
-      toast.success("Carte sauvegardée", {
-        description: `Thème « ${selected.label} » appliqué à toutes les nouvelles cartes.`,
+      toast.success(t("business.cardSaved"), {
+        description: t("business.cardSavedDesc", { theme: selected.label }),
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur lors de la sauvegarde.");
+      toast.error(err instanceof Error ? translateSupabaseError(err.message) : t("errors.unexpectedError"));
     } finally {
       setSaving(false);
     }
@@ -377,23 +380,23 @@ function MaCartePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Modifier ma carte"
-        subtitle="Choisissez le thème Mesh Gradient de votre carte."
+        title={t("business.cardTitle")}
+        subtitle={t("business.cardSubtitle")}
         actions={
           <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto">
             <Save className="size-4" />
-            {saving ? "Sauvegarde…" : "Sauvegarder"}
+            {saving ? t("common.saving") : t("business.saveCard")}
           </Button>
         }
       />
 
       <div className="space-y-6">
         <section className="flex flex-col items-center gap-3">
-          <p className="text-sm font-medium text-muted-foreground">Aperçu de votre carte</p>
+          <p className="text-sm font-medium text-muted-foreground">{t("business.cardPreview")}</p>
           <div className="w-full max-w-[360px]">
             <VirtualCard
               theme={selected}
-              businessName={merchant?.name ?? "Mon commerce"}
+              businessName={merchant?.name ?? t("business.businessNamePh")}
               {...(merchant?.category ? { category: merchant.category } : {})}
               points={120}
               qrToken="sample-card"
@@ -412,13 +415,13 @@ function MaCartePage() {
         </section>
 
         <section className="card-surface space-y-4 p-3.5 sm:p-5">
-          <h2 className="font-semibold text-sm sm:text-base">Choisir un thème</h2>
+          <h2 className="font-semibold text-sm sm:text-base">{t("business.chooseTheme")}</h2>
           <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
             {themes.map((theme) => (
               <div key={theme.id} className="flex flex-col gap-1.5">
                 <VirtualCard
                   theme={theme}
-                  businessName={merchant?.name ?? "Mon commerce"}
+                  businessName={merchant?.name ?? t("business.businessNamePh")}
                   selected={selectedId === theme.id}
                   onClick={() => setSelectedId(theme.id)}
                   qrToken="sample-card"

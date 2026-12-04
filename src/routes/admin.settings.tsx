@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/admin/settings")({
   validateSearch: (search: Record<string, unknown>) => search,
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/admin/settings")({
 });
 
 function AdminSettings() {
+  const { t } = useI18n();
   const [autoApprove, setAutoApprove] = useState(true);
   const [digest, setDigest] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -70,12 +73,12 @@ function AdminSettings() {
         .from("platform_settings")
         .upsert(settings, { onConflict: "key" });
       if (error) {
-        toast.info("Paramètres enregistrés localement");
+        toast.info(t("adminSettings.savedLocal"));
       } else {
-        toast.success("Paramètres enregistrés avec succès");
+        toast.success(t("adminSettings.savedSuccess"));
       }
     } catch {
-      toast.error("Erreur lors de la sauvegarde.");
+      toast.error(t("adminSettings.saveError"));
     } finally {
       setSaving(false);
     }
@@ -84,38 +87,40 @@ function AdminSettings() {
   return (
     <>
       <PageHeader
-        title="Platform settings"
-        subtitle="Rules applied to every business on the network."
-        actions={<Button onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button>}
+        title={t("adminSettings.title")}
+        subtitle={t("adminSettings.subtitle")}
+        actions={<Button onClick={handleSave} disabled={saving}>{saving ? t("common.saving") : t("adminSettings.saveChanges")}</Button>}
       />
 
+      <LanguageSwitcher variant="card" />
+
       <section className="card-surface p-5 sm:p-6">
-        <h2 className="font-semibold">Platform identity</h2>
-        <p className="text-sm text-muted-foreground">Shown in emails and customer apps.</p>
+        <h2 className="font-semibold">{t("adminSettings.identityTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("adminSettings.identityDesc")}</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Platform name</Label>
-            <Input ref={platformNameRef} defaultValue="Loyalty Platform" />
+            <Label>{t("adminSettings.platformName")}</Label>
+            <Input ref={platformNameRef} defaultValue="M3ak Loyalty" />
           </div>
           <div className="space-y-2">
-            <Label>Support email</Label>
-            <Input ref={supportEmailRef} defaultValue="support@loyal.app" />
+            <Label>{t("adminSettings.supportEmail")}</Label>
+            <Input ref={supportEmailRef} dir="ltr" defaultValue="support@m3ak.app" />
           </div>
         </div>
       </section>
 
       <section className="card-surface p-5 sm:p-6">
-        <h2 className="font-semibold">Plans</h2>
-        <p className="text-sm text-muted-foreground">Monthly price per business.</p>
+        <h2 className="font-semibold">{t("adminSettings.plansTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("adminSettings.plansDesc")}</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           {[
-            ["Starter", "€0", "Up to 300 customers"],
-            ["Growth", "€39", "Up to 2,000 customers"],
-            ["Pro", "€79", "Unlimited customers"],
+            ["Starter", "0 DA", t("adminSettings.planStarterLimit")],
+            ["Growth", "3 900 DA", t("adminSettings.planGrowthLimit")],
+            ["Pro", "7 900 DA", t("adminSettings.planProLimit")],
           ].map(([plan, price, limit]) => (
             <div key={plan} className="rounded-xl bg-surface-muted p-4">
               <p className="text-sm font-medium">{plan}</p>
-              <p className="font-display text-2xl font-semibold">{price}</p>
+              <p className="font-display text-2xl font-semibold" dir="ltr">{price}</p>
               <p className="text-xs text-muted-foreground">{limit}</p>
             </div>
           ))}
@@ -123,19 +128,19 @@ function AdminSettings() {
       </section>
 
       <section className="card-surface p-5 sm:p-6">
-        <h2 className="font-semibold">Onboarding & notifications</h2>
+        <h2 className="font-semibold">{t("adminSettings.onboardingTitle")}</h2>
         <div className="mt-5 space-y-3">
           <div className="flex items-center justify-between rounded-xl bg-surface-muted px-4 py-3">
             <div>
-              <p className="text-sm font-medium">Auto-approve new businesses</p>
-              <p className="text-xs text-muted-foreground">Skip manual review of applications.</p>
+              <p className="text-sm font-medium">{t("adminSettings.autoApprove")}</p>
+              <p className="text-xs text-muted-foreground">{t("adminSettings.autoApproveDesc")}</p>
             </div>
             <Switch checked={autoApprove} onCheckedChange={setAutoApprove} />
           </div>
           <div className="flex items-center justify-between rounded-xl bg-surface-muted px-4 py-3">
             <div>
-              <p className="text-sm font-medium">Weekly network digest</p>
-              <p className="text-xs text-muted-foreground">Growth and revenue summary by email.</p>
+              <p className="text-sm font-medium">{t("adminSettings.weeklyDigest")}</p>
+              <p className="text-xs text-muted-foreground">{t("adminSettings.weeklyDigestDesc")}</p>
             </div>
             <Switch checked={digest} onCheckedChange={setDigest} />
           </div>

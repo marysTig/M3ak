@@ -7,6 +7,7 @@ import { LoyaltyCard } from "@/components/app/loyalty-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { translateSupabaseError, useI18n } from "@/i18n";
 import { getMerchantBySlug } from "@/lib/db/merchants";
 import { joinMerchant } from "@/lib/db/cards";
 import type { Merchant } from "@/lib/auth";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/customer/scan")({
 type Step = "scan" | "preview" | "joined";
 
 function ScanPage() {
+  const { t } = useI18n();
   const [step, setStep] = useState<Step>("scan");
   const [slug, setSlug] = useState("");
   const [slugInput, setSlugInput] = useState("");
@@ -36,21 +38,21 @@ function ScanPage() {
 
   async function handleSimulate() {
     if (!slugInput.trim()) {
-      toast.error("Entrez un slug de commerce.");
+      toast.error(t("customerScan.enterSlugError"));
       return;
     }
     setLoading(true);
     try {
       const m = await getMerchantBySlug(slugInput.trim());
       if (!m) {
-        toast.error("Commerce introuvable ou inactif.");
+        toast.error(t("customerScan.notFoundError"));
         return;
       }
       setMerchant(m);
       setSlug(slugInput.trim());
       setStep("preview");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur.");
+      toast.error(err instanceof Error ? translateSupabaseError(err.message) : t("errors.unexpectedError"));
     } finally {
       setLoading(false);
     }
@@ -64,14 +66,14 @@ function ScanPage() {
       setAlreadyMember(result.already_member);
       setStep("joined");
       if (result.already_member) {
-        toast.info(`Vous êtes déjà membre de ${merchant.name}`);
+        toast.info(t("customerDiscover.alreadyMember", { name: merchant.name }));
       } else {
-        toast.success(`Vous avez rejoint ${merchant.name}`, {
-          description: "+10 points de bienvenue",
+        toast.success(t("customerDiscover.joinedSuccess", { name: merchant.name }), {
+          description: t("customerDiscover.welcomePoints"),
         });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur lors de l'adhésion.");
+      toast.error(err instanceof Error ? translateSupabaseError(err.message) : t("customerDiscover.joinError"));
     } finally {
       setLoading(false);
     }
@@ -80,9 +82,9 @@ function ScanPage() {
   return (
     <>
       <div>
-        <h1 className="text-2xl font-semibold">Rejoindre un commerce</h1>
+        <h1 className="text-2xl font-semibold">{t("customerScan.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Scannez le QR au comptoir — aucun nouveau compte requis.
+          {t("customerScan.subtitle")}
         </p>
       </div>
 
@@ -93,30 +95,31 @@ function ScanPage() {
             <div className="absolute inset-10 rounded-2xl border-2 border-dashed border-background/40" />
             <div className="relative flex flex-col items-center gap-3 text-background">
               <ScanLine className="size-10 animate-pulse" />
-              <p className="text-sm opacity-80">Pointez la caméra sur le QR code</p>
+              <p className="text-sm opacity-80">{t("customerScan.pointCamera")}</p>
             </div>
           </div>
 
           {/* Saisie manuelle du slug */}
           <div className="card-surface space-y-3 p-4">
-            <p className="text-sm font-medium">Ou entrez le slug du commerce manuellement :</p>
+            <p className="text-sm font-medium">{t("customerScan.manualSlugPrompt")}</p>
             <div className="space-y-2">
-              <Label htmlFor="slug-input">Slug du commerce</Label>
+              <Label htmlFor="slug-input">{t("customerScan.slugLabel")}</Label>
               <Input
                 id="slug-input"
-                placeholder="ex: bloom-cafe"
+                dir="ltr"
+                placeholder={t("customerScan.slugPh")}
                 value={slugInput}
                 onChange={(e) => setSlugInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSimulate()}
               />
             </div>
             <Button className="w-full" onClick={handleSimulate} disabled={loading}>
-              {loading ? "Recherche…" : "Rechercher le commerce"}
+              {loading ? t("customerScan.searching") : t("customerScan.searchBtn")}
             </Button>
           </div>
 
           <p className="text-center text-xs text-muted-foreground">
-            Le scan caméra nécessite une intégration hardware. Utilisez le slug pour tester.
+            {t("customerScan.hardwareNote")}
           </p>
         </div>
       )}
@@ -130,14 +133,14 @@ function ScanPage() {
             <p className="font-display text-lg font-semibold">{merchant.name}</p>
             <p className="text-sm text-muted-foreground">{merchant.category}</p>
             <p className="rounded-lg bg-surface-muted px-3 py-2 text-xs">
-              Rejoignez le programme de fidélité · +10 points de bienvenue
+              {t("customerScan.joinBanner")}
             </p>
           </div>
           <Button className="w-full" onClick={handleJoin} disabled={loading}>
-            {loading ? "Adhésion en cours…" : "Rejoindre le programme"}
+            {loading ? t("customerScan.joining") : t("customerScan.joinProgram")}
           </Button>
           <Button variant="ghost" className="w-full" onClick={() => { setStep("scan"); setMerchant(null); }}>
-            Annuler
+            {t("common.cancel")}
           </Button>
         </div>
       )}
@@ -149,12 +152,12 @@ function ScanPage() {
               <Check className="size-6" />
             </span>
             <p className="font-display text-lg font-semibold">
-              {alreadyMember ? "Déjà membre !" : "Vous êtes inscrit !"}
+              {alreadyMember ? t("customerScan.alreadyMemberTitle") : t("customerScan.joinedTitle")}
             </p>
             <p className="text-sm text-muted-foreground">
               {alreadyMember
-                ? `Vous êtes déjà membre de ${merchant.name}.`
-                : `${merchant.name} a été ajouté à votre portefeuille fidélité.`}
+                ? t("customerScan.alreadyMemberDesc", { name: merchant.name })
+                : t("customerScan.joinedDesc", { name: merchant.name })}
             </p>
           </div>
           <LoyaltyCard
@@ -171,7 +174,7 @@ function ScanPage() {
             className="w-full"
             onClick={() => { setStep("scan"); setMerchant(null); setSlugInput(""); }}
           >
-            Scanner un autre commerce
+            {t("customerScan.scanAnother")}
           </Button>
         </div>
       )}

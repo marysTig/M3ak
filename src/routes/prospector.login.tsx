@@ -3,9 +3,11 @@ import { AlertCircle, Eye, EyeOff, Loader2, Lock, ShieldCheck, User } from "luci
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { translateSupabaseError, useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/prospector/login")({
@@ -34,6 +36,7 @@ function toAuthEmail(input: string): string {
 }
 
 function ProspectorLoginPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -47,11 +50,11 @@ function ProspectorLoginPage() {
 
     const cleanUser = username.trim();
     if (!cleanUser) {
-      setErrorMsg("Veuillez saisir votre nom d'utilisateur.");
+      setErrorMsg(t("auth.prospectorUserReq"));
       return;
     }
     if (!password) {
-      setErrorMsg("Veuillez saisir votre mot de passe.");
+      setErrorMsg(t("auth.prospectorPassReq"));
       return;
     }
 
@@ -66,18 +69,18 @@ function ProspectorLoginPage() {
       });
 
       if (error) {
-        setErrorMsg("Identifiants incorrects. Vérifiez votre nom d'utilisateur et mot de passe.");
+        setErrorMsg(t("auth.prospectorBadCreds"));
         return;
       }
 
       const userId = data.user?.id;
       if (!userId) {
-        setErrorMsg("Impossible de valider la session.");
+        setErrorMsg(t("auth.sessionValidationErr"));
         return;
       }
 
       // Vérifier le rôle et le statut actif du prospecteur
-      const { data: profile, error: profError } = await supabase
+      const { data: profile } = await supabase
         .from("profiles")
         .select("role, status")
         .eq("id", userId)
@@ -85,17 +88,17 @@ function ProspectorLoginPage() {
 
       if (profile?.status === "suspended") {
         await supabase.auth.signOut();
-        setErrorMsg("Votre compte commercial a été suspendu par l'administrateur.");
+        setErrorMsg(t("auth.prospectorSuspended"));
         return;
       }
 
       if (profile && profile.role !== "prospector" && profile.role !== "admin" && profile.role !== "responsable") {
-        setErrorMsg("Accès réservé exclusivement aux équipes commerciales.");
+        setErrorMsg(t("auth.commercialOnly"));
         return;
       }
 
-      toast.success("Connexion réussie", {
-        description: `Bienvenue dans votre espace commercial M3ak.`,
+      toast.success(t("auth.welcomeBack"), {
+        description: t("auth.prospectorWelcome"),
       });
 
       if (profile?.role === "responsable") {
@@ -106,7 +109,7 @@ function ProspectorLoginPage() {
         navigate({ to: "/prospector" });
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || "Une erreur inattendue est survenue.");
+      setErrorMsg(translateSupabaseError(err?.message));
     } finally {
       setLoading(false);
     }
@@ -115,6 +118,9 @@ function ProspectorLoginPage() {
   return (
     <div className="min-h-dvh bg-background flex flex-col items-center justify-center p-3 sm:p-4 overflow-x-hidden">
       <div className="w-full max-w-md space-y-3 sm:space-y-6 my-auto">
+        <div className="flex justify-end">
+          <LanguageSwitcher variant="pill" />
+        </div>
         {/* En-tête */}
         <div className="text-center space-y-1 sm:space-y-2">
           <div className="inline-flex size-12 sm:size-16 items-center justify-center rounded-2xl bg-white shadow-md border border-border/60 p-2 mb-1">
@@ -125,10 +131,10 @@ function ProspectorLoginPage() {
             />
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Espace Prospecteur M3ak
+            {t("auth.prospectorPageTitle")}
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Connectez-vous à votre CRM commercial avec votre nom d'utilisateur.
+            {t("auth.prospectorPageDesc")}
           </p>
         </div>
 
@@ -143,13 +149,14 @@ function ProspectorLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="user">Nom d'utilisateur</Label>
+              <Label htmlFor="user">{t("common.username")}</Label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
+                <User className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
                 <Input
                   id="user"
+                  dir="ltr"
                   placeholder="Ex: karim.benali"
-                  className="pl-9 bg-surface font-medium"
+                  className="ps-9 bg-surface font-medium"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
@@ -160,14 +167,14 @@ function ProspectorLoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="pass">Mot de passe</Label>
+              <Label htmlFor="pass">{t("common.password")}</Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
+                <Lock className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
                 <Input
                   id="pass"
                   type={showPass ? "text" : "password"}
                   placeholder="••••••••"
-                  className="pl-9 pr-10 bg-surface"
+                  className="ps-9 pe-10 bg-surface"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
@@ -176,7 +183,7 @@ function ProspectorLoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
                 >
                   {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -189,12 +196,12 @@ function ProspectorLoginPage() {
               className="w-full gap-2 mt-2 h-11 text-sm font-semibold shadow-md"
             >
               {loading ? <Loader2 className="size-4 animate-spin" /> : null}
-              {loading ? "Connexion en cours..." : "Se connecter"}
+              {loading ? t("auth.signingIn") : t("auth.signInBtn")}
             </Button>
           </form>
 
           <div className="mt-6 pt-6 border-t border-border/50 text-center text-xs text-muted">
-            Vous n'avez pas encore d'accès ? Contactez l'administrateur M3ak pour obtenir votre compte commercial.
+            {t("auth.prospectorNoAccess")}
           </div>
         </div>
       </div>

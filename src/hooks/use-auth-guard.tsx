@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { safeSignOut, getValidSession } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { translate } from "@/i18n";
 
 export interface AuthProfile {
   id: string;
@@ -72,8 +73,8 @@ export function useAuthGuard(requiredRole: RequiredRole = "any") {
           await safeSignOut();
           if (mounted) {
             setLoading(false);
-            toast.error("Session expirée", {
-              description: "Veuillez vous reconnecter pour continuer.",
+            toast.error(translate("errors.sessionExpired"), {
+              description: translate("errors.sessionExpiredDesc"),
             });
             navigate({ to: "/" });
           }
@@ -94,7 +95,7 @@ export function useAuthGuard(requiredRole: RequiredRole = "any") {
       if (!prof && session.user.user_metadata?.['role']) {
         prof = {
           id: userId,
-          full_name: (session.user.user_metadata['full_name'] as string) || "Utilisateur",
+          full_name: (session.user.user_metadata['full_name'] as string) || translate("nav.defaultUser"),
           role: session.user.user_metadata['role'] as "admin" | "merchant" | "customer",
         };
       }
@@ -104,8 +105,8 @@ export function useAuthGuard(requiredRole: RequiredRole = "any") {
         await safeSignOut();
         if (mounted) {
           setLoading(false);
-          toast.error("Session invalide", {
-            description: "Votre compte est introuvable. Veuillez vous reconnecter.",
+          toast.error(translate("errors.invalidSession"), {
+            description: translate("errors.invalidSessionDesc"),
           });
           navigate({ to: "/" });
         }

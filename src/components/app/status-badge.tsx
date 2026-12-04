@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n";
 
 type Tone = "success" | "neutral" | "warning" | "danger" | "info";
 
@@ -32,7 +33,10 @@ export function StatusBadge({
   tone?: Tone;
   className?: string;
 }) {
-  const resolved = tone ?? map[status.toLowerCase()] ?? "neutral";
+  const { t } = useI18n();
+  const key = status.toLowerCase();
+  const resolved = tone ?? map[key] ?? "neutral";
+  const label = key in map ? t(`statusBadge.${key}`) : status;
   return (
     <span
       className={cn(
@@ -42,7 +46,7 @@ export function StatusBadge({
       )}
     >
       <span className="size-1.5 rounded-full bg-current opacity-70" />
-      {status}
+      {label}
     </span>
   );
 }

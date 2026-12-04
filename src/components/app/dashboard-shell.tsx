@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -178,7 +180,7 @@ function NavSections({
                       )}
                     >
                       <div className="overflow-hidden">
-                        <div className="ml-3.5 my-0.5 pl-2.5 border-l border-sidebar-border/80 flex flex-col gap-0.5">
+                        <div className="ms-3.5 my-0.5 ps-2.5 border-s border-sidebar-border/80 flex flex-col gap-0.5">
                           {item.children.map((sub) => {
                             const active = isSubActive(sub);
                             return (
@@ -256,10 +258,11 @@ function ProfileBlock({
   profile: Profile;
   onSignOut?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex w-full items-center gap-3 rounded-lg border border-sidebar-border bg-surface px-3 py-2.5 text-left transition-colors hover:bg-sidebar-accent">
+        <button className="flex w-full items-center gap-3 rounded-lg border border-sidebar-border bg-surface px-3 py-2.5 text-start transition-colors hover:bg-sidebar-accent">
           <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
             {profile.initials}
           </span>
@@ -276,12 +279,12 @@ function ProfileBlock({
         {onSignOut ? (
           <DropdownMenuItem onClick={onSignOut} className="text-destructive focus:text-destructive">
             <LogOut className="size-4" />
-            Se déconnecter
+            {t("common.signOut")}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem asChild>
             <Link to="/">
-              <LogOut className="size-4" /> Accueil
+              <LogOut className="size-4" /> {t("common.home")}
             </Link>
           </DropdownMenuItem>
         )}
@@ -308,6 +311,7 @@ export function DashboardShell({
   onSignOut?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { isRtl, t } = useI18n();
 
   // Normalisation des sections pour rétrocompatibilité
   const computedSections: NavSection[] = sections ?? (items ? [{ items }] : []);
@@ -315,25 +319,28 @@ export function DashboardShell({
   const sidebarInner = (
     <div className="flex h-full flex-col justify-between gap-4 p-4">
       {/* En-tête marque (fixé en haut) */}
-      <div className="flex items-center gap-2.5 px-1 shrink-0 pb-2 border-b border-sidebar-border/60">
-        <span className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-primary shadow-xs">
-          <img
-            src="/ChatGPT_Image_27_sept._2026__16_31_22-removebg-preview (1).png"
-            alt="M3ak"
-            className="size-full object-contain"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = "none";
-            }}
-          />
-        </span>
-        <span className="min-w-0">
-          <span className="block font-display text-sm font-semibold leading-tight truncate">{brand}</span>
-          <span className="block text-xs text-muted-foreground truncate">{brandSub}</span>
-        </span>
+      <div className="flex items-center justify-between gap-2 px-1 shrink-0 pb-2 border-b border-sidebar-border/60">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary shadow-xs">
+            <img
+              src="/ChatGPT_Image_27_sept._2026__16_31_22-removebg-preview (1).png"
+              alt="M3ak"
+              className="size-full object-contain"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = "none";
+              }}
+            />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-display text-sm font-semibold leading-tight truncate">{brand}</span>
+            <span className="block text-xs text-muted-foreground truncate">{brandSub}</span>
+          </span>
+        </div>
+        <LanguageSwitcher variant="pill" className="shrink-0" />
       </div>
 
       {/* Navigation scrollable pour l'arborescence complète */}
-      <div className="flex-1 overflow-y-auto pr-1 -mr-1 space-y-4">
+      <div className="flex-1 overflow-y-auto pe-1 -me-1 space-y-4">
         <NavSections sections={computedSections} onNavigate={() => setOpen(false)} />
       </div>
 
@@ -346,27 +353,30 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-sidebar-border bg-sidebar lg:block">
+      <aside className="fixed inset-y-0 start-0 hidden w-64 border-e border-sidebar-border bg-sidebar lg:block">
         {sidebarInner}
       </aside>
 
-      <div className="lg:pl-64">
+      <div className="lg:ps-64">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-surface/85 px-4 py-3 backdrop-blur lg:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open navigation">
+              <Button variant="ghost" size="icon" aria-label={t("nav.openNavigation")}>
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 bg-sidebar p-0">
-              <SheetTitle className="sr-only">Navigation</SheetTitle>
+            <SheetContent side={isRtl ? "right" : "left"} className="w-72 bg-sidebar p-0">
+              <SheetTitle className="sr-only">{t("nav.navigation")}</SheetTitle>
               {sidebarInner}
             </SheetContent>
           </Sheet>
-          <span className="font-display text-sm font-semibold">{brand}</span>
-          <span className="ml-auto flex size-8 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
-            {profile.initials}
-          </span>
+          <span className="font-display text-sm font-semibold truncate">{brand}</span>
+          <div className="ms-auto flex items-center gap-2">
+            <LanguageSwitcher variant="pill" />
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
+              {profile.initials}
+            </span>
+          </div>
         </header>
 
         <main className={cn("mx-auto w-full max-w-[1200px] space-y-6 p-4 sm:p-6 lg:p-8")}>

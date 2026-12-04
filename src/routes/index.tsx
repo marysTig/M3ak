@@ -3,9 +3,11 @@ import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Phone, User } from "lucide-re
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { translateSupabaseError, useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
@@ -48,6 +50,7 @@ function toAuthEmail(input: string): { email: string; username: string } {
 }
 
 function AuthPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [mode, setMode] = useState<AuthMode>("signin");
   const [showPass, setShowPass] = useState(false);
@@ -70,26 +73,26 @@ function AuthPage() {
 
   function validateSignIn() {
     const errs: { [k: string]: string } = {};
-    if (!form.username.trim()) errs['username'] = "Nom d'utilisateur requis.";
-    if (!form.password) errs['password'] = "Mot de passe requis.";
+    if (!form.username.trim()) errs['username'] = t("auth.usernameRequired");
+    if (!form.password) errs['password'] = t("auth.passwordRequired");
     return errs;
   }
 
   function validateSignUp() {
     const errs: { [k: string]: string } = {};
-    if (!form.businessName.trim()) errs['businessName'] = "Nom du commerce obligatoire.";
+    if (!form.businessName.trim()) errs['businessName'] = t("auth.businessNameRequired");
     const cleanPhone = form.phone.trim();
     const phoneDigits = cleanPhone.replace(/[^0-9]/g, "");
     if (!cleanPhone) {
-      errs['phone'] = "Le numéro de téléphone est obligatoire.";
+      errs['phone'] = t("auth.phoneRequired");
     } else if (phoneDigits.length < 9) {
-      errs['phone'] = "Numéro de téléphone invalide (au moins 9 chiffres, ex: 0550 12 34 56).";
+      errs['phone'] = t("auth.phoneInvalid");
     }
-    if (!form.username.trim()) errs['username'] = "Nom d'utilisateur obligatoire.";
-    if (form.username.trim().length < 3) errs['username'] = "Minimum 3 caractères.";
-    if (!form.password) errs['password'] = "Mot de passe obligatoire.";
-    if (form.password.length < 6) errs['password'] = "Minimum 6 caractères.";
-    if (form.password !== form.confirmPassword) errs['confirmPassword'] = "Les mots de passe ne correspondent pas.";
+    if (!form.username.trim()) errs['username'] = t("auth.usernameRequired");
+    if (form.username.trim().length < 3) errs['username'] = t("auth.usernameMin");
+    if (!form.password) errs['password'] = t("auth.passwordRequired");
+    if (form.password.length < 6) errs['password'] = t("auth.passwordMin");
+    if (form.password !== form.confirmPassword) errs['confirmPassword'] = t("auth.passwordMismatch");
     return errs;
   }
 
@@ -110,16 +113,16 @@ function AuthPage() {
       if (error) {
         console.error("Supabase Auth Error:", error.message, error);
         if (error.message.includes("Email not confirmed")) {
-          toast.error("Compte non confirmé", {
-            description: "Votre compte n'est pas encore confirmé dans Supabase. Exécutez la mise à jour SQL.",
+          toast.error(t("auth.emailNotConfirmedTitle"), {
+            description: t("auth.emailNotConfirmedDesc"),
           });
         } else if (error.message.includes("disabled") || (error as { code?: string }).code === "email_provider_disabled") {
-          toast.error("Authentification désactivée dans Supabase", {
-            description: "Activez le provider 'Email' dans Supabase Dashboard > Authentication > Providers > Email.",
+          toast.error(t("auth.authDisabledTitle"), {
+            description: t("auth.authDisabledDesc"),
           });
         } else {
-          toast.error("Identifiants incorrects", {
-            description: "Nom d'utilisateur / email ou mot de passe invalide. Vérifiez vos identifiants.",
+          toast.error(t("auth.badCredsTitle"), {
+            description: t("auth.badCredsDesc"),
           });
         }
         return;
@@ -194,7 +197,7 @@ function AuthPage() {
       const { email, username: cleanUser } = toAuthEmail(form.username);
       const cleanPhone = form.phone.trim();
       if (!cleanPhone || cleanPhone.replace(/[^0-9]/g, "").length < 9) {
-        setErrors({ phone: "Le numéro de téléphone est obligatoire (au moins 9 chiffres)." });
+        setErrors({ phone: t("auth.phoneInvalid") });
         setLoading(false);
         return;
       }
@@ -225,28 +228,24 @@ function AuthPage() {
           (signUpError as { code?: string }).code === "over_email_send_rate_limit";
 
         if (isRateLimit) {
-          // Supabase a rejeté la requête (limite API dépassée).
-          // L'utilisateur n'a pas été créé → afficher un message propre en français.
-          toast.error("Trop d'inscriptions en peu de temps", {
-            description:
-              "Le service est momentanément saturé. Attendez 1 à 2 minutes puis réessayez.",
+          toast.error(t("auth.rateLimitTitle"), {
+            description: t("auth.rateLimitDesc"),
           });
           return;
         } else if (
           signUpError.message.includes("already registered") ||
           signUpError.message.includes("User already registered")
         ) {
-          toast.error("Nom d'utilisateur déjà pris", {
-            description:
-              "Cet identifiant existe déjà. Choisissez un autre nom d'utilisateur ou connectez-vous.",
+          toast.error(t("auth.usernameTakenTitle"), {
+            description: t("auth.usernameTakenDesc"),
           });
           return;
         } else if (
           signUpError.message.includes("disabled") ||
           (signUpError as { code?: string }).code === "email_provider_disabled"
         ) {
-          toast.error("Authentification désactivée", {
-            description: "Contactez l'administrateur pour activer les inscriptions.",
+          toast.error(t("auth.authDisabledTitle"), {
+            description: t("auth.signupDisabledDesc"),
           });
           return;
         } else {
@@ -272,17 +271,16 @@ function AuthPage() {
         });
 
         if (signInError) {
-          // Si l'utilisateur n'existe pas vraiment (rate limit bloquant)
           if (
             signInError.message.includes("Invalid login credentials") ||
             signInError.message.includes("invalid_credentials")
           ) {
-            toast.error("Inscription échouée", {
-              description: "Impossible de créer votre compte pour le moment. Réessayez dans quelques instants.",
+            toast.error(t("auth.signupFailedTitle"), {
+              description: t("auth.signupFailedDesc"),
             });
           } else {
-            toast.error("Erreur de connexion", {
-              description: signInError.message,
+            toast.error(t("auth.loginErrorTitle"), {
+              description: translateSupabaseError(signInError.message),
             });
           }
           return;
@@ -293,7 +291,7 @@ function AuthPage() {
       }
 
       if (!userId) {
-        toast.error("Erreur lors de la création du compte.");
+        toast.error(t("auth.signupErrorGeneric"));
         return;
       }
 
@@ -366,14 +364,14 @@ function AuthPage() {
         }, { onConflict: "merchant_id" });
       }
 
-      toast.success("Compte créé avec succès !", {
-        description: "Bienvenue sur M3ak ! Votre compte est activé.",
+      toast.success(t("auth.accountCreated"), {
+        description: t("auth.accountCreatedDesc"),
       });
 
       navigate({ to: "/business" });
     } catch (err) {
       console.error("Erreur signup:", err);
-      toast.error("Erreur lors de l'inscription.");
+      toast.error(t("auth.signupErrorGeneric"));
     } finally {
       setLoading(false);
     }
@@ -390,6 +388,9 @@ function AuthPage() {
       </div>
 
       <div className="relative z-10 w-full max-w-[420px] space-y-3 sm:space-y-6 my-auto">
+        <div className="flex justify-end">
+          <LanguageSwitcher variant="pill" />
+        </div>
 
         {/* Logo */}
         <div className="flex flex-col items-center gap-1.5 sm:gap-3">
@@ -399,7 +400,7 @@ function AuthPage() {
             className="h-10 sm:h-14 w-auto object-contain drop-shadow-lg"
           />
           <p className="text-xs sm:text-sm text-muted-foreground text-center">
-            {mode === "signin" ? "Connectez-vous à votre espace" : "Créez votre programme de fidélité"}
+            {mode === "signin" ? t("auth.connectSubtitle") : t("auth.signupSubtitle")}
           </p>
         </div>
 
@@ -416,7 +417,7 @@ function AuthPage() {
               }`}
               onClick={() => { setMode("signin"); setErrors({}); }}
             >
-              Connexion
+              {t("auth.loginTab")}
             </button>
             <button
               className={`flex-1 rounded-lg py-1.5 sm:py-2 text-xs sm:text-sm font-semibold transition-all ${
@@ -426,7 +427,7 @@ function AuthPage() {
               }`}
               onClick={() => { setMode("signup"); setErrors({}); }}
             >
-              Créer un compte
+              {t("auth.registerTab")}
             </button>
           </div>
 
@@ -436,11 +437,11 @@ function AuthPage() {
             {mode === "signup" && (
               <div className="space-y-1">
                 <Label htmlFor="businessName" className="text-xs sm:text-sm font-medium">
-                  Nom du commerce <span className="text-destructive font-bold">*</span>
+                  {t("auth.businessNameLabel")} <span className="text-destructive font-bold">*</span>
                 </Label>
                 <Input
                   id="businessName"
-                  placeholder="Ex: Café du Marché"
+                  placeholder={t("auth.businessNamePlaceholder")}
                   value={form.businessName}
                   onChange={(e) => set("businessName", e.target.value)}
                   disabled={loading}
@@ -459,21 +460,22 @@ function AuthPage() {
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="phone" className="text-xs sm:text-sm font-medium">
-                    Numéro de téléphone <span className="text-destructive font-bold">*</span>
+                    {t("common.phone")} <span className="text-destructive font-bold">*</span>
                   </Label>
                   <span className="text-[10px] text-destructive font-semibold uppercase tracking-wider">
-                    Obligatoire
+                    {t("common.required")}
                   </span>
                 </div>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Phone className="absolute start-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="phone"
                     type="tel"
+                    dir="ltr"
                     required
                     aria-required="true"
-                    placeholder="0550 12 34 56 ou 06 / 07..."
-                    className="pl-8 sm:pl-9 h-9 sm:h-10 text-xs sm:text-sm"
+                    placeholder={t("auth.phonePlaceholder")}
+                    className="ps-8 sm:ps-9 h-9 sm:h-10 text-xs sm:text-sm"
                     value={form.phone}
                     onChange={(e) => set("phone", e.target.value)}
                     disabled={loading}
@@ -488,13 +490,14 @@ function AuthPage() {
 
             {/* Username */}
             <div className="space-y-1">
-              <Label htmlFor="username" className="text-xs sm:text-sm">Nom d'utilisateur</Label>
+              <Label htmlFor="username" className="text-xs sm:text-sm">{t("common.username")}</Label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
+                <User className="absolute start-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="username"
+                  dir="ltr"
                   placeholder="moncommerce"
-                  className="pl-8 sm:pl-9 h-9 sm:h-10 text-xs sm:text-sm"
+                  className="ps-8 sm:ps-9 h-9 sm:h-10 text-xs sm:text-sm"
                   value={form.username}
                   onChange={(e) => set("username", e.target.value.toLowerCase().replace(/\s/g, ""))}
                   disabled={loading}
@@ -511,14 +514,14 @@ function AuthPage() {
             <div className={mode === "signup" ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "space-y-1"}>
               {/* Mot de passe */}
               <div className="space-y-1">
-                <Label htmlFor="password" className="text-xs sm:text-sm">Mot de passe</Label>
+                <Label htmlFor="password" className="text-xs sm:text-sm">{t("common.password")}</Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Lock className="absolute start-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="password"
                     type={showPass ? "text" : "password"}
-                    placeholder={mode === "signin" ? "••••••••" : "Min 6 car."}
-                    className="pl-8 sm:pl-9 pr-9 h-9 sm:h-10 text-xs sm:text-sm"
+                    placeholder="••••••••"
+                    className="ps-8 sm:ps-9 pe-9 h-9 sm:h-10 text-xs sm:text-sm"
                     value={form.password}
                     onChange={(e) => set("password", e.target.value)}
                     disabled={loading}
@@ -526,7 +529,7 @@ function AuthPage() {
                   />
                   <button
                     type="button"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     onClick={() => setShowPass(!showPass)}
                     tabIndex={-1}
                   >
@@ -541,14 +544,14 @@ function AuthPage() {
               {/* Confirmer mot de passe (signup only) */}
               {mode === "signup" && (
                 <div className="space-y-1">
-                  <Label htmlFor="confirmPassword" className="text-xs sm:text-sm">Confirmation</Label>
+                  <Label htmlFor="confirmPassword" className="text-xs sm:text-sm">{t("auth.confirmPasswordLabel")}</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Lock className="absolute start-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="confirmPassword"
                       type={showConfirm ? "text" : "password"}
                       placeholder="••••••••"
-                      className="pl-8 sm:pl-9 pr-9 h-9 sm:h-10 text-xs sm:text-sm"
+                      className="ps-8 sm:ps-9 pe-9 h-9 sm:h-10 text-xs sm:text-sm"
                       value={form.confirmPassword}
                       onChange={(e) => set("confirmPassword", e.target.value)}
                       disabled={loading}
@@ -556,7 +559,7 @@ function AuthPage() {
                     />
                     <button
                       type="button"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       onClick={() => setShowConfirm(!showConfirm)}
                       tabIndex={-1}
                     >
@@ -574,7 +577,7 @@ function AuthPage() {
             {mode === "signup" && (
               <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                 <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>Compte activé automatiquement avec essai 7 jours gratuit.</span>
+                <span>{t("auth.trialAutoActivated")}</span>
               </div>
             )}
 
@@ -584,11 +587,11 @@ function AuthPage() {
               disabled={loading}
             >
               {loading ? (
-                <><Loader2 className="size-4 animate-spin" /> {mode === "signin" ? "Connexion…" : "Création…"}</>
+                <><Loader2 className="size-4 animate-spin" /> {mode === "signin" ? t("auth.signingIn") : t("auth.signingUp")}</>
               ) : mode === "signin" ? (
-                "Se connecter"
+                t("auth.signInBtn")
               ) : (
-                "Créer mon compte"
+                t("auth.signUpBtn")
               )}
             </Button>
           </form>
@@ -596,14 +599,14 @@ function AuthPage() {
 
         {/* Lien client */}
         <div className="text-center text-xs sm:text-sm text-muted-foreground pb-2">
-          Vous êtes un client ?{" "}
+          {t("auth.areYouCustomer")}{" "}
           <button
             className="font-medium text-primary underline-offset-2 hover:underline"
             onClick={async () => {
               navigate({ to: "/customer" });
             }}
           >
-            Accéder à votre portefeuille
+            {t("auth.accessWallet")}
           </button>
         </div>
 

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { translateSupabaseError, useI18n } from "@/i18n";
 import { getActiveBusinesses } from "@/lib/db/merchants";
 import { joinMerchant } from "@/lib/db/cards";
 
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/customer/discover")({
 });
 
 function DiscoverPage() {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [businesses, setBusinesses] = useState<BusinessItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,21 +51,21 @@ function DiscoverPage() {
 
   async function handleJoin(b: BusinessItem) {
     if (!b.slug) {
-      toast.error("Ce commerce n'a pas encore de programme de fidélité configuré.");
+      toast.error(t("customerDiscover.noProgramError"));
       return;
     }
     setJoining(b.id);
     try {
       const result = await joinMerchant(b.slug);
       if (result.already_member) {
-        toast.info(`Vous êtes déjà membre de ${b.name}`);
+        toast.info(t("customerDiscover.alreadyMember", { name: b.name }));
       } else {
-        toast.success(`Vous avez rejoint ${b.name}`, {
-          description: "+10 points de bienvenue !",
+        toast.success(t("customerDiscover.joinedSuccess", { name: b.name }), {
+          description: t("customerDiscover.welcomePoints"),
         });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur lors de l'adhésion.");
+      toast.error(err instanceof Error ? translateSupabaseError(err.message) : t("customerDiscover.joinError"));
     } finally {
       setJoining(null);
     }
@@ -72,15 +74,15 @@ function DiscoverPage() {
   return (
     <>
       <div>
-        <h1 className="text-2xl font-semibold">Découvrir</h1>
-        <p className="text-sm text-muted-foreground">Programmes de fidélité disponibles.</p>
+        <h1 className="text-2xl font-semibold">{t("customerDiscover.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("customerDiscover.subtitle")}</p>
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Rechercher un commerce..."
-          className="pl-9"
+          placeholder={t("customerDiscover.searchPh")}
+          className="ps-9"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -88,13 +90,13 @@ function DiscoverPage() {
 
       {loading ? (
         <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-          Chargement des commerces…
+          {t("customerDiscover.loadingBusinesses")}
         </div>
       ) : results.length === 0 ? (
         <EmptyState
           icon={Store}
-          title={query ? "Aucun résultat" : "Aucun commerce actif"}
-          description={query ? "Essayez un autre terme." : "Les commerces apparaîtront ici dès leur validation."}
+          title={query ? t("customerDiscover.noResults") : t("customerDiscover.noActiveBusinesses")}
+          description={query ? t("customerDiscover.tryAnotherTerm") : t("customerDiscover.businessesWillAppear")}
         />
       ) : (
         <div className="space-y-3">
@@ -113,10 +115,10 @@ function DiscoverPage() {
                   <p className="truncate font-medium">{b.name}</p>
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     {b.category}
-                    {b.category && <MapPin className="ml-1 size-3" />}
+                    {b.category && <MapPin className="ms-1 size-3" />}
                   </p>
                   <p className="mt-1 truncate text-xs text-muted-foreground">
-                    +10 points de bienvenue
+                    {t("customerDiscover.welcomePoints")}
                   </p>
                 </div>
                 <Button
@@ -125,7 +127,7 @@ function DiscoverPage() {
                   onClick={() => handleJoin(b)}
                   disabled={joining === b.id}
                 >
-                  {joining === b.id ? "…" : "Rejoindre"}
+                  {joining === b.id ? "…" : t("customerDiscover.joinBtn")}
                 </Button>
               </div>
             );

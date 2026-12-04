@@ -3,6 +3,8 @@ import { AlertCircle, ArrowLeft, Clock, Gift, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
+import { formatDate, useI18n } from "@/i18n";
 import { safeSignOut, type Merchant } from "@/lib/auth";
 import { getMyMerchant } from "@/lib/db/merchants";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
@@ -37,6 +39,7 @@ export const Route = createFileRoute("/business")({
 });
 
 function BusinessLayout() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const matchRoute = useMatchRoute();
   const isRoot = matchRoute({ to: "/business" as const });
@@ -66,7 +69,7 @@ function BusinessLayout() {
 
   async function handleSignOut() {
     await safeSignOut();
-    toast.success("Déconnecté");
+    toast.success(t("nav.signedOut"));
     navigate({ to: "/" });
   }
 
@@ -78,7 +81,7 @@ function BusinessLayout() {
     );
   }
 
-  const name = profile?.full_name ?? "Mon commerce";
+  const name = profile?.full_name ?? t("business.businessNamePh");
   const initials = profile?.initials ?? "M";
 
   const isTrial = merchant?.is_trial !== false;
@@ -97,22 +100,25 @@ function BusinessLayout() {
         <div className="flex items-center gap-2.5 sm:gap-3">
           {!isRoot ? (
             <Link to="/business" className="flex size-9 items-center justify-center rounded-lg hover:bg-accent text-muted-foreground transition-colors">
-              <ArrowLeft className="size-5" />
+              <ArrowLeft className="size-5 rtl:rotate-180" />
             </Link>
           ) : (
             <button
               onClick={handleSignOut}
               className="flex size-9 items-center justify-center rounded-lg hover:bg-accent text-muted-foreground transition-colors"
-              aria-label="Se déconnecter"
+              aria-label={t("common.signOut")}
             >
-              <LogOut className="size-5" />
+              <LogOut className="size-5 rtl:rotate-180" />
             </button>
           )}
-          <span className="font-display text-sm font-semibold truncate max-w-[200px] sm:max-w-none">{name}</span>
+          <span className="font-display text-sm font-semibold truncate max-w-[160px] sm:max-w-none">{name}</span>
         </div>
-        <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground shrink-0">
-          {initials}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <LanguageSwitcher variant="pill" />
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground shrink-0">
+            {initials}
+          </span>
+        </div>
       </header>
 
       {/* Bandeau d'information Mode Gratuit */}
@@ -135,22 +141,22 @@ function BusinessLayout() {
             )}
             <span className="truncate">
               {isSuspended ? (
-                "Mode gratuit terminé — Compte désactivé. Contactez l'administrateur pour renouveler."
+                t("nav.freeModeEnded")
               ) : (
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span>Mode Gratuit :</span>
-                  <span className="font-mono font-bold tracking-tight">
-                    {timeLeft.days}j {String(timeLeft.hours).padStart(2, "0")}h {String(timeLeft.minutes).padStart(2, "0")}m {String(timeLeft.seconds).padStart(2, "0")}s
+                  <span>{t("nav.freeModeLabel")}</span>
+                  <span className="font-mono font-bold tracking-tight" dir="ltr">
+                    {timeLeft.days}{t("nav.daysShort")} {String(timeLeft.hours).padStart(2, "0")}{t("nav.hoursShort")} {String(timeLeft.minutes).padStart(2, "0")}{t("nav.minutesShort")} {String(timeLeft.seconds).padStart(2, "0")}{t("nav.secondsShort")}
                   </span>
-                  <span>restants</span>
+                  <span>{t("nav.remaining")}</span>
                 </span>
               )}
             </span>
           </div>
-          <span className="text-[11px] opacity-80 shrink-0 ml-2 hidden sm:inline">
+          <span className="text-[11px] opacity-80 shrink-0 ms-2 hidden sm:inline">
             {isSuspended
-              ? "Accès restreint"
-              : `Expire le ${new Date(merchant.subscription_expires_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}`}
+              ? t("nav.restrictedAccess")
+              : t("nav.expiresOn", { date: formatDate(merchant.subscription_expires_at, { day: "2-digit", month: "short", year: "numeric" }) })}
           </span>
         </div>
       )}

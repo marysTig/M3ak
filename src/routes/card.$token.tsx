@@ -27,8 +27,10 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { VirtualCard, themes } from "@/routes/business.program";
 import { Button } from "@/components/ui/button";
+import { formatNumber, translateSupabaseError, useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { type CardType, type VipTier, resetCardPoints } from "@/lib/db/cards";
 import { cn } from "@/lib/utils";
@@ -84,6 +86,7 @@ interface CardInfo {
 }
 
 function PublicCardPage() {
+  const { t } = useI18n();
   const { token } = Route.useParams();
   const [card, setCard] = useState<CardInfo | null>(null);
   const [step, setStep] = useState<"loading" | "found" | "error">("loading");
@@ -174,10 +177,10 @@ function PublicCardPage() {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
-      toast.success("Lien de votre carte copié !");
+      toast.success(t("publicCard.linkCopied"));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Impossible de copier le lien.");
+      toast.error(t("publicCard.copyFailed"));
     }
   }
 
@@ -185,8 +188,8 @@ function PublicCardPage() {
     if (typeof window !== "undefined" && navigator.share && card) {
       try {
         await navigator.share({
-          title: `Ma carte de fidélité ${card.merchant_name}`,
-          text: `Voici ma carte de fidélité ${card.merchant_name} !`,
+          title: t("publicCard.shareTitle", { merchant: card.merchant_name }),
+          text: t("publicCard.shareText", { merchant: card.merchant_name }),
           url: window.location.href,
         });
       } catch {
@@ -200,11 +203,11 @@ function PublicCardPage() {
   async function handleResetPoints() {
     if (!card) return;
     if (card.points === 0) {
-      toast.info("Le solde est déjà à 0 point.");
+      toast.info(t("publicCard.alreadyZero"));
       return;
     }
     const confirmed = window.confirm(
-      `Confirmez-vous la remise à zéro des points de ${card.customer_name} (${card.points} pts actuellement) ?`
+      t("publicCard.confirmReset", { name: card.customer_name, points: card.points })
     );
     if (!confirmed) return;
 
@@ -212,9 +215,9 @@ function PublicCardPage() {
     try {
       await resetCardPoints(card.id);
       setCard((prev) => (prev ? { ...prev, points: 0 } : null));
-      toast.success(`Points remis à 0 pour ${card.customer_name} !`);
+      toast.success(t("publicCard.resetDone", { name: card.customer_name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur lors de la remise à zéro.");
+      toast.error(err instanceof Error ? translateSupabaseError(err.message) : t("publicCard.resetError"));
     } finally {
       setResettingPoints(false);
     }
@@ -232,9 +235,9 @@ function PublicCardPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center">
         <CreditCard className="size-12 text-muted-foreground" />
-        <p className="text-lg font-semibold">Carte introuvable</p>
+        <p className="text-lg font-semibold">{t("publicCard.notFoundTitle")}</p>
         <p className="text-sm text-muted-foreground">
-          Ce lien est invalide ou la carte n'existe plus.
+          {t("publicCard.notFoundDesc")}
         </p>
       </div>
     );
@@ -266,13 +269,16 @@ function PublicCardPage() {
   return (
     <div className="min-h-screen bg-background pb-12">
       {/* En-tête */}
-      <div className="bg-surface-muted px-4 py-5 sm:py-6 text-center">
+      <div className="relative bg-surface-muted px-4 py-5 sm:py-6 text-center">
+        <div className="absolute top-3 end-3">
+          <LanguageSwitcher variant="pill" />
+        </div>
         <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           {card.card_type === "vip"
-            ? "Programme VIP"
+            ? t("publicCard.vipProgram")
             : card.card_type === "stamps"
-            ? "Carte à Tampons"
-            : "Programme de fidélité"}
+            ? t("publicCard.stampsProgram")
+            : t("publicCard.loyaltyProgram")}
         </p>
         <p className="mt-1 font-display text-xl sm:text-2xl font-bold truncate max-w-xs mx-auto">
           {card.merchant_name}
@@ -288,7 +294,7 @@ function PublicCardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-primary/10 border border-primary/20 px-3.5 py-2.5 text-xs text-primary font-medium">
             <span className="flex items-center gap-1.5 font-bold">
               <Sparkles className="size-3.5 shrink-0" />
-              Commerçant connecté
+              {t("publicCard.merchantConnected")}
             </span>
             {card.card_type === "points" && (
               <Button
@@ -299,8 +305,8 @@ function PublicCardPage() {
                 disabled={resettingPoints || card.points === 0}
                 onClick={handleResetPoints}
               >
-                <RotateCcw className={cn("size-3 mr-1", resettingPoints && "animate-spin")} />
-                {resettingPoints ? "En cours…" : "Mettre à 0"}
+                <RotateCcw className={cn("size-3 me-1", resettingPoints && "animate-spin")} />
+                {resettingPoints ? t("publicCard.resetting") : t("publicCard.resetToZero")}
               </Button>
             )}
           </div>
@@ -339,25 +345,25 @@ function PublicCardPage() {
             <div className="card-surface space-y-3 p-4 sm:p-5 text-center">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-400 border border-amber-500/30">
                 <Crown className="size-3.5" />
-                NIVEAU {card.vip_tier.toUpperCase()}
+                {t("publicCard.tierBadge", { tier: card.vip_tier.toUpperCase() })}
               </div>
 
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Total de vos achats
+                  {t("publicCard.totalPurchases")}
                 </p>
-                <p className="font-display text-4xl sm:text-5xl font-extrabold text-foreground mt-0.5">
-                  {card.vip_spent.toLocaleString("fr-FR")}{" "}
-                  <span className="text-xl font-normal text-muted-foreground">DA</span>
+                <p className="font-display text-4xl sm:text-5xl font-extrabold text-foreground mt-0.5" dir="ltr">
+                  {formatNumber(card.vip_spent)}{" "}
+                  <span className="text-xl font-normal text-muted-foreground">{t("common.currencyDa")}</span>
                 </p>
               </div>
 
               {/* Jauge vers le palier supérieur */}
               {card.vip_tier !== "gold" ? (
-                <div className="space-y-1.5 pt-2 text-left">
+                <div className="space-y-1.5 pt-2 text-start">
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Objectif {nextTierName}</span>
-                    <span className="font-mono">{card.vip_spent.toLocaleString()} / {nextThreshold.toLocaleString()} DA</span>
+                    <span>{t("publicCard.objectiveTier", { tier: nextTierName })}</span>
+                    <span className="font-mono" dir="ltr">{formatNumber(card.vip_spent)} / {formatNumber(nextThreshold)} {t("common.currencyDa")}</span>
                   </div>
                   <div className="h-2.5 w-full rounded-full bg-surface-muted overflow-hidden">
                     <div
@@ -365,14 +371,14 @@ function PublicCardPage() {
                       style={{ width: `${vipProgressPercent}%` }}
                     />
                   </div>
-                  <p className="text-[11px] text-muted-foreground text-right">
-                    Plus que <strong>{Math.max(0, nextThreshold - card.vip_spent).toLocaleString()} DA</strong> pour débloquer le niveau {nextTierName} !
+                  <p className="text-[11px] text-muted-foreground text-end">
+                    {t("publicCard.remainingForTier", { amount: formatNumber(Math.max(0, nextThreshold - card.vip_spent)), tier: nextTierName })}
                   </p>
                 </div>
               ) : (
                 <div className="rounded-lg bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-300 font-semibold flex items-center justify-center gap-1.5">
                   <Sparkles className="size-4" />
-                  Vous bénéficiez du statut VIP Gold maximum !
+                  {t("publicCard.maxVipGold")}
                 </div>
               )}
             </div>
@@ -380,7 +386,7 @@ function PublicCardPage() {
             {/* Paliers VIP */}
             <div className="card-surface p-4 space-y-2.5">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Crown className="size-3.5 text-amber-500" /> Paliers VIP
+                <Crown className="size-3.5 text-amber-500" /> {t("publicCard.vipTiersTitle")}
               </p>
               <div className="space-y-2 text-xs">
                 {/* Bronze */}
@@ -391,7 +397,7 @@ function PublicCardPage() {
                     : "bg-surface-muted opacity-60"
                 )}>
                   <div className="flex-1">
-                    <span className="font-bold">🥉 Niveau Bronze</span>
+                    <span className="font-bold">{t("publicCard.bronzeLevel")}</span>
                     {card.vip_bronze_benefits ? (
                       <div className="space-y-0.5 mt-0.5">
                         {card.vip_bronze_benefits
@@ -406,7 +412,7 @@ function PublicCardPage() {
                           ))}
                       </div>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Palier de départ</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{t("publicCard.startingTier")}</p>
                     )}
                   </div>
                   {card.vip_spent >= card.vip_bronze_threshold && (
@@ -422,7 +428,7 @@ function PublicCardPage() {
                     : "bg-surface-muted opacity-60"
                 )}>
                   <div className="flex-1">
-                    <span className="font-bold">🥈 Niveau Silver (dès {card.vip_silver_threshold.toLocaleString()} DA)</span>
+                    <span className="font-bold">{t("publicCard.silverLevel", { amount: formatNumber(card.vip_silver_threshold) })}</span>
                     {card.vip_silver_benefits ? (
                       <div className="space-y-0.5 mt-0.5">
                         {card.vip_silver_benefits
@@ -437,7 +443,7 @@ function PublicCardPage() {
                           ))}
                       </div>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Dès {card.vip_silver_threshold.toLocaleString()} DA d'achats</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{t("publicCard.fromPurchases", { amount: formatNumber(card.vip_silver_threshold) })}</p>
                     )}
                   </div>
                   {card.vip_spent >= card.vip_silver_threshold && (
@@ -453,7 +459,7 @@ function PublicCardPage() {
                     : "bg-surface-muted opacity-60"
                 )}>
                   <div className="flex-1">
-                    <span className="font-bold">🥇 Niveau Gold (dès {card.vip_gold_threshold.toLocaleString()} DA)</span>
+                    <span className="font-bold">{t("publicCard.goldLevel", { amount: formatNumber(card.vip_gold_threshold) })}</span>
                     {card.vip_gold_benefits ? (
                       <div className="space-y-0.5 mt-0.5">
                         {card.vip_gold_benefits
@@ -468,7 +474,7 @@ function PublicCardPage() {
                           ))}
                       </div>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Dès {card.vip_gold_threshold.toLocaleString()} DA d'achats</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{t("publicCard.fromPurchases", { amount: formatNumber(card.vip_gold_threshold) })}</p>
                     )}
                   </div>
                   {card.vip_spent >= card.vip_gold_threshold && (
@@ -488,9 +494,9 @@ function PublicCardPage() {
             <div className="card-surface p-4 sm:p-5 space-y-4 text-center">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Vos tampons validés
+                  {t("publicCard.yourValidatedStamps")}
                 </p>
-                <p className="font-display text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
+                <p className="font-display text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1" dir="ltr">
                   {card.stamps_count}{" "}
                   <span className="text-xl font-normal text-muted-foreground">/ {card.stamps_target}</span>
                 </p>
@@ -534,7 +540,7 @@ function PublicCardPage() {
               )}>
                 <p className="text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5">
                   <Gift className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  {stampsCompleted ? "🎉 Cadeau débloqué !" : "Récompense finale"}
+                  {stampsCompleted ? t("publicCard.giftUnlocked") : t("publicCard.finalReward")}
                 </p>
                 <p className="text-sm font-bold text-foreground">
                   {card.stamp_reward}
@@ -546,7 +552,7 @@ function PublicCardPage() {
                 )}
                 {stampsCompleted && (
                   <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 pt-1">
-                    Présentez cette page lors de votre prochain passage pour recevoir votre cadeau !
+                    {t("publicCard.presentPageForGift")}
                   </p>
                 )}
               </div>
