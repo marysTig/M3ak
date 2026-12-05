@@ -150,6 +150,7 @@ export function HierarchicalProspectsTable({
   showProspectorColumn = true,
   defaultHierarchical = false,
 }: HierarchicalProspectsTableProps) {
+  const { t } = useI18n();
   // Filtres
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedWilaya, setSelectedWilaya] = useState("all");
