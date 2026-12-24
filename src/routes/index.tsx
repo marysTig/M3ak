@@ -169,7 +169,7 @@ function AuthPage() {
             slug: `${baseSlug}-${(userId ?? "").slice(0, 5)}`,
             status: "active",
             plan: "starter",
-            subscription_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+            subscription_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
             is_trial: true,
           });
 
@@ -325,7 +325,7 @@ function AuthPage() {
             slug: uniqueSlug,
             status: "active",
             plan: "starter",
-            subscription_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+            subscription_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
             is_trial: true,
           })
           .select()

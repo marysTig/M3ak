@@ -54,7 +54,7 @@ function ProspectionSettingsPage() {
     async function load() {
       try {
         const s = await getProspectionSettings();
-        setTrialDays(s.trial_days || 7);
+        setTrialDays(s.trial_days || 30);
         setCommissionAmount(s.commission_amount_da || 1500);
         setAlertDaysBefore(s.alert_days_before || 2);
         setRequirePaymentForCommission(s.require_payment_for_commission ?? true);
@@ -151,7 +151,7 @@ function ProspectionSettingsPage() {
                 required
               />
               <p className="text-xs text-muted">
-                Standard : 7 jours à compter de la création du compte commerçant.
+                Standard : 30 jours (1 mois) à compter de la création du compte commerçant.
               </p>
             </div>
 

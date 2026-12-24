@@ -105,7 +105,7 @@ function ProspectionReportsPage() {
   const funnelData = [
     { step: "1. Nouveaux prospects", count: totalLeads, fill: "#3b82f6" },
     { step: "2. Contactés / Intéressés", count: contactedLeads, fill: "#8b5cf6" },
-    { step: "3. Essais 7 jours activés", count: trialsCount, fill: "#f59e0b" },
+    { step: "3. Essais 1 mois activés", count: trialsCount, fill: "#f59e0b" },
     { step: "4. Commerces convertis", count: convertedCount, fill: "#10b981" },
   ];
 
@@ -273,7 +273,7 @@ function ProspectionReportsPage() {
               <TableRow>
                 <TableHead>Wilaya</TableHead>
                 <TableHead className="text-center">Total prospects</TableHead>
-                <TableHead className="text-center">Essais 7j lancés</TableHead>
+                <TableHead className="text-center">Essais 1 mois lancés</TableHead>
                 <TableHead className="text-center">Abonnements payants</TableHead>
                 <TableHead className="text-right">Taux de conversion</TableHead>
               </TableRow>

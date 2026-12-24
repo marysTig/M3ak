@@ -11,14 +11,14 @@ export async function getProspectionSettings(): Promise<ProspectionSettings> {
     const map = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
 
     return {
-      trialDays: parseInt(map["prospection_trial_days"] || "7", 10),
+      trialDays: parseInt(map["prospection_trial_days"] || "30", 10),
       commissionAmount: parseInt(map["prospection_commission_amount"] || "1500", 10),
       commissionRule: map["prospection_commission_rule"] || "paid_subscription_only",
     };
   } catch (err) {
     console.error("Erreur getProspectionSettings :", err);
     return {
-      trialDays: 7,
+      trialDays: 30,
       commissionAmount: 1500,
       commissionRule: "paid_subscription_only",
     };

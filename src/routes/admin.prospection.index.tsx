@@ -140,7 +140,7 @@ function ProspectionOverviewPage() {
           hint="Total commerces ciblés"
         />
         <StatCard
-          label="Essais Gratuits (7j)"
+          label="Essais Gratuits (1 mois)"
           value={kpis?.active_trials.toLocaleString() ?? "0"}
           hint="En phase de test actif"
         />
@@ -190,7 +190,7 @@ function ProspectionOverviewPage() {
                   <YAxis fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Bar dataKey="attribues" name="Attribués" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="essais" name="Essais 7j" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="essais" name="Essais 1 mois" fill="#f59e0b" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="convertis" name="Convertis" fill="#10b981" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

@@ -108,7 +108,7 @@ function Overview() {
           if (isTrial) {
             // Mode gratuit : calculer la durée totale allouée (à partir de la création ou des jours cumulés)
             const baseDate = new Date(m.created_at).getTime();
-            const trialDays = Math.max(7, Math.round((expDate.getTime() - baseDate) / (1000 * 60 * 60 * 24)));
+            const trialDays = Math.max(30, Math.round((expDate.getTime() - baseDate) / (1000 * 60 * 60 * 24)));
             setTotalDays(trialDays);
           } else {
             // Estimer la durée totale de l'activation payante (30 jours ou 365 jours)
@@ -242,17 +242,17 @@ function Overview() {
                 {isSuspended
                   ? "Compte désactivé"
                   : isTrial
-                  ? "Période d'essai offerte (1 semaine)"
+                  ? "Période d'essai offerte (1 mois)"
                   : merchant?.plan ? `Plan ${merchant.plan}` : "Compte actif"}
               </p>
             </div>
           </div>
           <div className="text-right">
             <p className="text-xs sm:text-sm font-bold text-primary">
-              {isTrial ? "0 DA" : "2500 DA"}
+              {isTrial ? "0 DA" : totalDays >= 365 ? "15 000 DA" : "2 500 DA"}
             </p>
             <p className="text-[10px] sm:text-xs text-muted-foreground">
-              {isTrial ? "Gratuit" : "/ mois"}
+              {isTrial ? "Gratuit" : totalDays >= 365 ? "/ an" : "/ mois"}
             </p>
           </div>
         </div>
@@ -326,7 +326,9 @@ function Overview() {
             <p className="mt-1 text-center text-[10px] text-muted-foreground">
               {isSuspended
                 ? `Expiré le ${expiryFormatted || "—"} (désactivation automatique)`
-                : `Date de fin du mode gratuit : ${expiryFormatted} (désactivation automatique)`}
+                : isTrial
+                ? `Date de fin du mode gratuit : ${expiryFormatted} (désactivation automatique)`
+                : `Date d'expiration de l'abonnement : ${expiryFormatted}`}
             </p>
           </div>
         )}

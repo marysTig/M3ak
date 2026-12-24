@@ -379,7 +379,7 @@ function ProspectorsTeamPage() {
           icon={MapPin}
         />
         <StatCard
-          label="Essais 7j lancés"
+          label="Essais 1 mois lancés"
           value={prospectors.reduce((acc, p) => acc + (p.active_trials_count || 0), 0).toLocaleString()}
           icon={TrendingUp}
         />
@@ -478,7 +478,7 @@ function ProspectorsTeamPage() {
                   <TableHead>Téléphone</TableHead>
                   <TableHead>Statut</TableHead>
                   <TableHead className="text-center">Prospects</TableHead>
-                  <TableHead className="text-center">Essais 7j</TableHead>
+                  <TableHead className="text-center">Essais 1 mois</TableHead>
                   <TableHead className="text-center font-bold text-emerald-700 dark:text-emerald-400">Clients Payés</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -910,7 +910,7 @@ function ProspectorsTeamPage() {
                         {rankedProspectors[0].active_trials_count || 0}
                       </div>
                       <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                        Essais 7j
+                        Essais 1 mois
                       </div>
                     </div>
                     <div className="rounded-xl bg-surface/80 p-2 border border-border/50">
@@ -963,7 +963,7 @@ function ProspectorsTeamPage() {
                         {rankedProspectors[1].active_trials_count || 0}
                       </div>
                       <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                        Essais 7j
+                        Essais 1 mois
                       </div>
                     </div>
                     <div className="rounded-xl bg-surface/80 p-2 border border-border/50">
@@ -1016,7 +1016,7 @@ function ProspectorsTeamPage() {
                         {rankedProspectors[2].active_trials_count || 0}
                       </div>
                       <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                        Essais 7j
+                        Essais 1 mois
                       </div>
                     </div>
                     <div className="rounded-xl bg-surface/80 p-2 border border-border/50">

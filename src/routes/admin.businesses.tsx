@@ -140,7 +140,7 @@ function AdminBusinesses() {
 
   // Free trial duration dialog state
   const [businessForFreeDays, setBusinessForFreeDays] = useState<MerchantRow | null>(null);
-  const [freeDaysToAdd, setFreeDaysToAdd] = useState<number>(7);
+  const [freeDaysToAdd, setFreeDaysToAdd] = useState<number>(30);
   const [addingFreeDays, setAddingFreeDays] = useState(false);
 
   // Formulaire d'encaissement

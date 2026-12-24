@@ -51,7 +51,7 @@ export async function activateMerchant(merchantId: string, duration: ActivationD
 }
 
 /** Ajoute une durée gratuite (essai gratuit) en jours à un commerce */
-export async function addFreeTrialDays(merchantId: string, daysToAdd: number = 7) {
+export async function addFreeTrialDays(merchantId: string, daysToAdd: number = 30) {
   const now = Date.now();
 
   // 1. Lire la date d'expiration actuelle

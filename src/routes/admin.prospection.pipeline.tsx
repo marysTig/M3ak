@@ -94,7 +94,7 @@ const KANBAN_COLUMNS: { id: ProspectStatus; label: string; headerColor: string; 
   { id: "contacted", label: "Contacté", headerColor: "border-indigo-500/50 bg-indigo-500/5", dotColor: "bg-indigo-500" },
   { id: "interested", label: "Intéressé", headerColor: "border-cyan-500/50 bg-cyan-500/5", dotColor: "bg-cyan-500" },
   { id: "callback", label: "À rappeler", headerColor: "border-amber-500/50 bg-amber-500/5", dotColor: "bg-amber-500" },
-  { id: "trial", label: "Essai 7j activé", headerColor: "border-purple-500/50 bg-purple-500/5", dotColor: "bg-purple-500" },
+  { id: "trial", label: "Essai 1 mois activé", headerColor: "border-purple-500/50 bg-purple-500/5", dotColor: "bg-purple-500" },
   { id: "converted", label: "Converti (Payé)", headerColor: "border-emerald-500/50 bg-emerald-500/5", dotColor: "bg-emerald-500" },
   { id: "rejected", label: "Refusé", headerColor: "border-rose-500/50 bg-rose-500/5", dotColor: "bg-rose-500" },
 ];
@@ -119,9 +119,9 @@ function CommercialPipelinePage() {
   const [followupNotes, setFollowupNotes] = useState("");
   const [savingFollowup, setSavingFollowup] = useState(false);
 
-  // Modale pour activer l'essai 7 jours
+  // Modale pour activer l'essai gratuit
   const [trialProspect, setTrialProspect] = useState<Prospect | null>(null);
-  const [trialDays, setTrialDays] = useState(7);
+  const [trialDays, setTrialDays] = useState(30);
   const [activatingTrial, setActivatingTrial] = useState(false);
 
   async function loadData() {
@@ -299,7 +299,7 @@ function CommercialPipelinePage() {
           </TabsTrigger>
           <TabsTrigger value="trials" className="gap-2">
             <Gift className="size-4" />
-            Essais 7j ({trialProspects.length})
+            Essais 1 mois ({trialProspects.length})
           </TabsTrigger>
           <TabsTrigger value="followups" className="gap-2">
             <Clock className="size-4" />
@@ -405,7 +405,7 @@ function CommercialPipelinePage() {
                                   onClick={() => setTrialProspect(p)}
                                 >
                                   <Gift className="size-3" />
-                                  Activer essai 7j
+                                  Activer essai 1 mois
                                 </Button>
                               )}
 
@@ -464,7 +464,7 @@ function CommercialPipelinePage() {
             <div>
               <h3 className="font-semibold text-lg flex items-center gap-2">
                 <Gift className="size-5 text-purple-500" />
-                Commerçants en Période d'Essai Gratuit (7 Jours)
+                Commerçants en Période d'Essai Gratuit (1 Mois)
               </h3>
               <p className="text-sm text-muted">
                 Suivez les jours restants avant désactivation du compte commerçant et prévenez l'équipe pour déclencher la souscription payante.
@@ -846,7 +846,7 @@ function CommercialPipelinePage() {
             <div className="rounded-xl border border-purple-500/20 bg-purple-500/10 p-4 text-xs text-purple-950 dark:text-purple-100 space-y-1">
               <div className="font-semibold">Règle de gestion M3ak :</div>
               <p>
-                La période standard est de 7 jours. Une notification sera envoyée à l'administrateur
+                La période standard est de 30 jours (1 mois). Une notification sera envoyée à l'administrateur
                 et au prospecteur 2 jours avant l'échéance pour négocier la conversion en abonnement.
               </p>
             </div>
