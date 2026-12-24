@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertCircle, CheckCircle2, Clock, Gift, IdCard, Settings, UserPlus, Users } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Gift, IdCard, Phone, Settings, UserPlus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -332,6 +332,18 @@ function Overview() {
             </p>
           </div>
         )}
+
+        <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <Phone className="size-3.5 text-primary shrink-0" />
+          <span>Service client :</span>
+          <a
+            href="tel:0549771303"
+            dir="ltr"
+            className="font-mono font-semibold text-primary hover:underline"
+          >
+            0549771303
+          </a>
+        </div>
       </div>
 
       {/* Dialogs */}
